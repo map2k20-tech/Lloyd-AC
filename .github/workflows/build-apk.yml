@@ -7,14 +7,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Organize Android folders
         run: |
-          mkdir -p app/src/main/java/com/lloyd/universalremote app/src/main/res/layout
+          mkdir -p app/src/main/java/com/lloyd/universalremote app/src/main/res/layout app/src/main/res/mipmap-xxxhdpi
           mv -f MainActivity.kt LloydIrEncoder.kt app/src/main/java/com/lloyd/universalremote/
           mv -f AndroidManifest.xml app/src/main/
           mv -f activity_main.xml app/src/main/res/layout/
-                 mkdir -p app/src/main/res/mipmap-xxxhdpi
-       cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-       cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
-
+          cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+          printf "android.useAndroidX=true\n" > gradle.properties
           cat << 'EOF' > build.gradle.kts
           plugins {
               id("com.android.application") version "8.5.2" apply false
@@ -55,7 +54,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: printf "android.useAndroidX=true\n" > gradle.properties
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
