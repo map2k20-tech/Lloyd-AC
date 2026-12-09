@@ -5,12 +5,12 @@
     android:layout_height="match_parent"
     android:background="#060B14"
     android:orientation="vertical"
-    android:paddingStart="18dp"
-    android:paddingEnd="18dp"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp">
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
 
-    <!-- Top Status Bar -->
+    <!-- Top Brand & Utility Bar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -30,190 +30,111 @@
                 android:letterSpacing="0.08"
                 android:text="IR BLASTER READY • 38 KHZ"
                 android:textColor="#38BDF8"
-                android:textSize="10sp"
+                android:textSize="9sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvProfile"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Split Inverter 6-in-1"
+                android:text="Living Room • Split 6-in-1"
                 android:textColor="#F8FAFC"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/btnThemeToggle"
+            android:layout_width="38dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="5dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="🌙"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnUnitToggle"
+            android:layout_width="38dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="5dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="°C"
+            android:textColor="#E2E8F0"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnSoundToggle"
+            android:layout_width="38dp"
+            android:layout_height="34dp"
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="🔊"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- Quick Room, Model & IR Code Strip -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSwitchRoom"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="5dp"
+            android:text="🏠 Living Room"
+            android:textAllCaps="false"
+            android:textColor="#E2E8F0"
+            android:textSize="10sp" />
 
         <Button
             android:id="@+id/btnSwitchProfile"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginEnd="6dp"
-            android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="Model ▾"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="5dp"
+            android:text="Split 6-in-1 ▾"
             android:textAllCaps="false"
             android:textColor="#E2E8F0"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
 
         <Button
             android:id="@+id/btnCycleCodebase"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:minWidth="0dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="IR Code"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="0.85"
+            android:text="PULSE-01"
             android:textAllCaps="false"
             android:textColor="#38BDF8"
-            android:textSize="11sp" />
+            android:textSize="10sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <!-- Premium Glassmorphic Thermostat Card -->
-    <LinearLayout
-        android:id="@+id/lcdCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:elevation="8dp"
-        android:orientation="vertical"
-        android:padding="18dp">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/tvLcdPower"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:letterSpacing="0.1"
-                android:text="● STANDBY"
-                android:textColor="#94A3B8"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvLcdProtocolBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.06"
-                android:text="PULSE-01"
-                android:textColor="#38BDF8"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Hero Temperature + Quick Stepper -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvLcdTemp"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-light"
-                    android:includeFontPadding="false"
-                    android:text="24°"
-                    android:textColor="#F8FAFC"
-                    android:textSize="58sp" />
-
-                <TextView
-                    android:id="@+id/tvLcdMode"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="❄️ COOL  •  FAN AUTO"
-                    android:textColor="#CBD5E1"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Tactile Power + Temp Ring Controls -->
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center"
-                android:orientation="vertical">
-
-                <Button
-                    android:id="@+id/btnPower"
-                    android:layout_width="64dp"
-                    android:layout_height="64dp"
-                    android:text="⏻"
-                    android:textColor="#FFFFFF"
-                    android:textSize="22sp" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/btnTempDown"
-                        android:layout_width="46dp"
-                        android:layout_height="40dp"
-                        android:layout_marginEnd="6dp"
-                        android:text="−"
-                        android:textColor="#F8FAFC"
-                        android:textSize="18sp" />
-
-                    <Button
-                        android:id="@+id/btnTempUp"
-                        android:layout_width="46dp"
-                        android:layout_height="40dp"
-                        android:text="+"
-                        android:textColor="#F8FAFC"
-                        android:textSize="18sp" />
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvLcdDetails"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="V-SWING P3  •  H-SWING CTR"
-            android:textColor="#94A3B8"
-            android:textSize="11sp" />
-    </LinearLayout>
-
-    <!-- Segmented Navigation Bar -->
+    <!-- Navigation Tabs -->
     <LinearLayout
         android:id="@+id/tabContainer"
         android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginTop="14dp"
+        android:layout_height="38dp"
+        android:layout_marginTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="4dp">
+        android:padding="3dp">
 
         <Button
             android:id="@+id/tabRemote"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="Controls"
+            android:text="Remote"
             android:textAllCaps="false"
             android:textColor="#FFFFFF"
-            android:textSize="12sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <Button
@@ -221,10 +142,10 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:text="Scenes"
+            android:text="AC &amp; Energy"
             android:textAllCaps="false"
             android:textColor="#94A3B8"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
 
         <Button
             android:id="@+id/tabDiag"
@@ -234,14 +155,14 @@
             android:text="IR Scan"
             android:textAllCaps="false"
             android:textColor="#94A3B8"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -249,103 +170,355 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- VIEW 1: PREMIUM CONTROLS GRID -->
+            <!-- VIEW 1: SCULPTED HARDWARE REMOTE HANDSET -->
             <LinearLayout
                 android:id="@+id/viewRemote"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:padding="14dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <!-- Top Bezel: LLOYD + Live IR Pulse Indicator -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="6dp"
-                    android:letterSpacing="0.1"
-                    android:text="AIRFLOW &amp; MODE"
-                    android:textColor="#64748B"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:paddingBottom="8dp">
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <Button android:id="@+id/btnMode" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="MODE" android:textColor="#E2E8F0" android:textSize="11sp" />
-                    <Button android:id="@+id/btnFan" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="FAN" android:textColor="#E2E8F0" android:textSize="11sp" />
-                    <Button android:id="@+id/btnVSwing" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="V-SWING" android:textColor="#E2E8F0" android:textSize="10sp" />
-                    <Button android:id="@+id/btnHSwing" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="H-SWING" android:textColor="#E2E8F0" android:textSize="10sp" />
+                    <TextView
+                        android:id="@+id/tvBrandLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="0.24"
+                        android:text="LLOYD"
+                        android:textColor="#94A3B8"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvIrLedDot"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="●"
+                        android:textColor="#475569"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvLcdProtocolBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:text="IR: PULSE-01"
+                        android:textColor="#64748B"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <!-- Deep Layered Backlit LCD Display -->
+                <LinearLayout
+                    android:id="@+id/lcdCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:id="@+id/tvLcdPower"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:letterSpacing="0.08"
+                            android:text="○ STANDBY"
+                            android:textColor="#94A3B8"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvLcdIcons"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="WiFi  💡"
+                            android:textColor="#38BDF8"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/lcdDividerTop"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="8dp"
+                        android:background="#22FFFFFF" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/tvLcdMode"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="❄️ COOL"
+                                android:textColor="#F8FAFC"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/tvLcdSubBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="FAN: AUTO"
+                                android:textColor="#38BDF8"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:orientation="vertical">
+                            <TextView
+                                android:id="@+id/tvLcdTemp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="sans-serif-light"
+                                android:includeFontPadding="false"
+                                android:text="24°C"
+                                android:textColor="#F8FAFC"
+                                android:textSize="48sp" />
+                            <TextView
+                                android:id="@+id/tvLcdSetLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.08"
+                                android:text="SET TEMP • 11:44 PM"
+                                android:textColor="#94A3B8"
+                                android:textSize="9sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/lcdDividerBot"
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="6dp"
+                        android:background="#22FFFFFF" />
+
+                    <TextView
+                        android:id="@+id/tvLcdDetails"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:text="V:P3  |  H:CTR"
+                        android:textColor="#CBD5E1"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Primary Row: ON/POWER, TEMP +, TEMP - -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:layout_marginBottom="6dp"
-                    android:letterSpacing="0.1"
-                    android:text="PERFORMANCE &amp; CONVERTIBLE"
-                    android:textColor="#64748B"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
+                    android:orientation="horizontal">
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <Button android:id="@+id/btn6in1" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="6-IN-1" android:textColor="#FBBF24" android:textSize="11sp" />
-                    <Button android:id="@+id/btnTurbo" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="TURBO" android:textColor="#F87171" android:textSize="11sp" />
-                    <Button android:id="@+id/btnEco" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="ECO" android:textColor="#34D399" android:textSize="11sp" />
-                    <Button android:id="@+id/btnSleep" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="SLEEP" android:textColor="#C084FC" android:textSize="11sp" />
+                    <Button
+                        android:id="@+id/btnPower"
+                        android:layout_width="0dp"
+                        android:layout_height="56dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:text="⏻\nPOWER"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnTempUp"
+                        android:layout_width="0dp"
+                        android:layout_height="56dp"
+                        android:layout_weight="1"
+                        android:layout_marginEnd="6dp"
+                        android:text="▲\nTEMP +"
+                        android:textAllCaps="false"
+                        android:textColor="#F8FAFC"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnTempDown"
+                        android:layout_width="0dp"
+                        android:layout_height="56dp"
+                        android:layout_weight="1"
+                        android:text="▼\nTEMP -"
+                        android:textAllCaps="false"
+                        android:textColor="#F8FAFC"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <!-- Row 2: MODE, FAN, V-SWING, H-SWING -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+                    <Button android:id="@+id/btnMode" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="MODE" android:textSize="10sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnFan" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="FAN" android:textSize="10sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnVSwing" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="V-SWING" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnHSwing" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="H-SWING" android:textSize="9sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Row 3: 6in1, TURBO, ECO, SLEEP -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
+                    <Button android:id="@+id/btn6in1" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="6in1\nCONVERT" android:textColor="#FBBF24" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnTurbo" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="⚡\nTURBO" android:textColor="#F87171" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnEco" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="🌿\nECO" android:textColor="#34D399" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnSleep" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="🌙\nSLEEP" android:textColor="#C084FC" android:textSize="9sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Row 4: SILENT, DG MODE, ICE CLEAN, HUMIDITY -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
+                    <Button android:id="@+id/btnSilent" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="SILENT" android:textColor="#2DD4BF" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnDg" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="DG MODE" android:textColor="#FBBF24" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnIceClean" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="❄️ ICE\nCLEAN" android:textColor="#38BDF8" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnHumidity" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="💧\nHUMID" android:textColor="#38BDF8" android:textSize="9sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Row 5: IAQ/PURO, MY MODE, TMR ON, TMR OFF -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
+                    <Button android:id="@+id/btnIaq" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="IAQ/\nPURO" android:textColor="#34D399" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnMyMode" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="❤️ MY\nMODE" android:textColor="#F472B6" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnTimerOn" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:text="TMR ON" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnTimerOff" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="TMR OFF" android:textSize="9sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Row 6: DISPLAY, WIFI, FILTER, LOCK, RESET -->
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
+                    <Button android:id="@+id/btnDisplay" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:text="DISP" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnWifi" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:text="WIFI" android:textColor="#38BDF8" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnFilter" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:text="FILTER" android:textSize="9sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnLock" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:text="🔒 LOCK" android:textColor="#FBBF24" android:textSize="8sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnReset" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:text="RESET" android:textColor="#F87171" android:textSize="9sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Save My Mode Bar -->
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="6dp"
-                    android:letterSpacing="0.1"
-                    android:text="LLOYD SMART CARE"
-                    android:textColor="#64748B"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <Button android:id="@+id/btnSilent" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="SILENT" android:textColor="#E2E8F0" android:textSize="10sp" />
-                    <Button android:id="@+id/btnDg" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="DG" android:textColor="#FBBF24" android:textSize="11sp" />
-                    <Button android:id="@+id/btnIceClean" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="ICE CLN" android:textColor="#38BDF8" android:textSize="10sp" />
-                    <Button android:id="@+id/btnHumidity" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:text="HUMID" android:textColor="#E2E8F0" android:textSize="10sp" />
-                </LinearLayout>
-
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
-                    <Button android:id="@+id/btnIaq" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="PUROAIR" android:textColor="#34D399" android:textSize="10sp" />
-                    <Button android:id="@+id/btnMyMode" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="MY MODE" android:textColor="#F472B6" android:textSize="10sp" />
-                    <Button android:id="@+id/btnTimerOn" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="TMR ON" android:textColor="#E2E8F0" android:textSize="10sp" />
-                    <Button android:id="@+id/btnTimerOff" android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1" android:text="TMR OFF" android:textColor="#E2E8F0" android:textSize="10sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="6dp"
-                    android:letterSpacing="0.1"
-                    android:text="UTILITIES"
-                    android:textColor="#64748B"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <Button android:id="@+id/btnDisplay" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="DISPLAY" android:textColor="#CBD5E1" android:textSize="10sp" />
-                    <Button android:id="@+id/btnWifi" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="WIFI" android:textColor="#38BDF8" android:textSize="10sp" />
-                    <Button android:id="@+id/btnLock" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="LOCK" android:textColor="#FBBF24" android:textSize="10sp" />
-                    <Button android:id="@+id/btnReset" android:layout_width="0dp" android:layout_height="46dp" android:layout_weight="1" android:text="RESET" android:textColor="#F87171" android:textSize="10sp" />
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <Button
+                        android:id="@+id/btnSaveMyMode"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:text="Save My Mode"
+                        android:textAllCaps="false"
+                        android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/tvMyModeSaved"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="Saved: COOL 24°C"
+                        android:textColor="#94A3B8"
+                        android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- VIEW 2: ONE-TAP SCENES -->
+            <!-- VIEW 2: INDOOR AC UNIT, ENERGY COST & COMFORT PRESETS -->
             <LinearLayout
                 android:id="@+id/viewPresets"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
-                <Button android:id="@+id/presetChill" android:layout_width="match_parent" android:layout_height="58dp" android:layout_marginBottom="10dp" android:text="❄️  Instant Chill  •  18°C Turbo" android:textAllCaps="false" android:textColor="#F8FAFC" />
-                <Button android:id="@+id/presetBee24" android:layout_width="match_parent" android:layout_height="58dp" android:layout_marginBottom="10dp" android:text="🌿  BEE Saver  •  24°C (60%)" android:textAllCaps="false" android:textColor="#F8FAFC" />
-                <Button android:id="@+id/presetSleep" android:layout_width="match_parent" android:layout_height="58dp" android:layout_marginBottom="10dp" android:text="🌙  Quiet Sleep  •  26°C Silent" android:textAllCaps="false" android:textColor="#F8FAFC" />
-                <Button android:id="@+id/presetDry" android:layout_width="match_parent" android:layout_height="58dp" android:text="💧  Monsoon Dry  •  Dehumidify" android:textAllCaps="false" android:textColor="#F8FAFC" />
+
+                <LinearLayout
+                    android:id="@+id/indoorUnitCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:letterSpacing="0.16"
+                            android:text="LLOYD INDOOR UNIT"
+                            android:textColor="#64748B"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvIndoorLed"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="4dp"
+                            android:text="--"
+                            android:textColor="#38BDF8"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="12dp"
+                        android:background="#1E293B" />
+
+                    <TextView
+                        android:id="@+id/tvIndoorStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Standby • Est. Load: 0 W (₹0.00/hr)"
+                        android:textColor="#0EA5E9"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:letterSpacing="0.08"
+                    android:text="ONE-CLICK COMFORT PRESETS"
+                    android:textColor="#94A3B8"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <Button android:id="@+id/presetChill" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginBottom="8dp" android:text="❄️  Instant Chill  •  18°C Turbo High" android:textAllCaps="false" android:textColor="#F8FAFC" />
+                <Button android:id="@+id/presetBee24" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginBottom="8dp" android:text="🌿  BEE Saver 24°C  •  C2 (60%) Auto" android:textAllCaps="false" android:textColor="#F8FAFC" />
+                <Button android:id="@+id/presetSleep" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginBottom="8dp" android:text="🌙  Quiet Sleep  •  26°C Silent" android:textAllCaps="false" android:textColor="#F8FAFC" />
+                <Button android:id="@+id/presetDry" android:layout_width="match_parent" android:layout_height="52dp" android:text="💧  Monsoon Dry  •  Dehumidify 25°C" android:textAllCaps="false" android:textColor="#F8FAFC" />
             </LinearLayout>
 
             <!-- VIEW 3: IR SCAN & DIAGNOSTICS -->
@@ -358,7 +531,7 @@
                 <Button
                     android:id="@+id/btnTestPowerAll"
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="52dp"
                     android:text="Test Next Lloyd IR Protocol (Power ON)"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF" />
