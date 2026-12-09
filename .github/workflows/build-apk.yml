@@ -11,6 +11,9 @@ jobs:
           mv -f MainActivity.kt LloydIrEncoder.kt app/src/main/java/com/lloyd/universalremote/
           mv -f AndroidManifest.xml app/src/main/
           mv -f activity_main.xml app/src/main/res/layout/
+          ICON=$(ls *.png | head -n 1)
+          cp -f "$ICON" app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp -f "$ICON" app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
           printf "android.useAndroidX=true\n" > gradle.properties
           cat << 'EOF' > build.gradle.kts
           plugins {
@@ -48,12 +51,3 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
-          distribution: 'temurin'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-      - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lloyd-ac-remote-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
