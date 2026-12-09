@@ -2,8 +2,13 @@ package com.lloyd.universalremote
 
 import android.content.Context
 import android.hardware.ConsumerIrManager
+import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -30,12 +35,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvLcdDetails: TextView
     private lateinit var tvHexFrame: TextView
 
+    private lateinit var viewRemote: LinearLayout
+    private lateinit var viewPresets: LinearLayout
+    private lateinit var viewDiagnostics: LinearLayout
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         irManager = getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         hasIrBlaster = irManager?.hasIrEmitter() == true
+
+        loadPrefs()
 
         tvIrStatus = findViewById(R.id.tvIrStatus)
         tvProfile = findViewById(R.id.tvProfile)
@@ -45,14 +56,93 @@ class MainActivity : AppCompatActivity() {
         tvLcdDetails = findViewById(R.id.tvLcdDetails)
         tvHexFrame = findViewById(R.id.tvHexFrame)
 
+        viewRemote = findViewById(R.id.viewRemote)
+        viewPresets = findViewById(R.id.viewPresets)
+        viewDiagnostics = findViewById(R.id.viewDiagnostics)
+
         tvIrStatus.text = if (hasIrBlaster) {
-            "IR Blaster Ready (38 kHz)"
+            "IR Blaster Active • 38 kHz Ready"
         } else {
-            "No Built-in IR Blaster Detected (Preview Mode)"
+            "No IR Blaster Detected (Preview Mode)"
         }
 
+        bindTabs()
         bindButtons()
+        bindPresets()
         render()
+    }
+
+    private fun loadPrefs() {
+        val prefs = getSharedPreferences("lloyd_remote", Context.MODE_PRIVATE)
+        val profName = prefs.getString("profile", AcProfile.SPLIT_INVERTER.name)
+        state.profile = runCatching { AcProfile.valueOf(profName ?: "") }.getOrDefault(AcProfile.SPLIT_INVERTER)
+        state.codebase = prefs.getString("codebase", state.profile.defaultCodebase) ?: "PULSE-01"
+        state.tempC = prefs.getInt("tempC", 24)
+        state.mode = prefs.getString("mode", "COOL") ?: "COOL"
+    }
+
+    private fun savePrefs() {
+        getSharedPreferences("lloyd_remote", Context.MODE_PRIVATE).edit()
+            .putString("profile", state.profile.name)
+            .putString("codebase", state.codebase)
+            .putInt("tempC", state.tempC)
+            .putString("mode", state.mode)
+            .apply()
+    }
+
+    private fun vibrateTap() {
+        val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            v.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            @Suppress("DEPRECATION")
+            v.vibrate(18)
+        }
+    }
+
+    private fun bindTabs() {
+        findViewById<Button>(R.id.tabRemote).setOnClickListener { showTab(0) }
+        findViewById<Button>(R.id.tabPresets).setOnClickListener { showTab(1) }
+        findViewById<Button>(R.id.tabDiag).setOnClickListener { showTab(2) }
+    }
+
+    private fun showTab(index: Int) {
+        vibrateTap()
+        viewRemote.visibility = if (index == 0) View.VISIBLE else View.GONE
+        viewPresets.visibility = if (index == 1) View.VISIBLE else View.GONE
+        viewDiagnostics.visibility = if (index == 2) View.VISIBLE else View.GONE
+    }
+
+    private fun bindPresets() {
+        findViewById<Button>(R.id.presetChill).setOnClickListener {
+            if (!checkUnlocked()) return@setOnClickListener
+            state.power = true; state.mode = "COOL"; state.tempC = 18; state.fan = "HIGH"; state.turbo = true; state.eco = false
+            transmit("Preset: Instant Chill (18°C)")
+        }
+        findViewById<Button>(R.id.presetBee24).setOnClickListener {
+            if (!checkUnlocked()) return@setOnClickListener
+            state.power = true; state.mode = "COOL"; state.tempC = 24; state.fan = "AUTO"; state.turbo = false; state.sixInOneIdx = 2
+            transmit("Preset: BEE Saver 24°C (60%)")
+        }
+        findViewById<Button>(R.id.presetSleep).setOnClickListener {
+            if (!checkUnlocked()) return@setOnClickListener
+            state.power = true; state.mode = "COOL"; state.tempC = 26; state.fan = "SILENT"; state.sleep = true; state.silent = true
+            transmit("Preset: Quiet Sleep (26°C)")
+        }
+        findViewById<Button>(R.id.presetDry).setOnClickListener {
+            if (!checkUnlocked()) return@setOnClickListener
+            state.power = true; state.mode = "DRY"; state.tempC = 25; state.fan = "LOW"; state.turbo = false
+            transmit("Preset: Monsoon Dry")
+        }
+        findViewById<Button>(R.id.btnTestPowerAll).setOnClickListener {
+            val next = (codebases.indexOf(state.codebase) + 1) % codebases.size
+            state.codebase = codebases[next]
+            state.power = true
+            state.mode = "COOL"
+            state.tempC = 24
+            transmit("Test Power (${state.codebase})")
+            toast("Sent Power ON using ${state.codebase}")
+        }
     }
 
     private fun bindButtons() {
@@ -247,6 +337,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnLock).setOnClickListener {
+            vibrateTap()
             state.childLock = !state.childLock
             render()
             toast(if (state.childLock) "Child Lock ON" else "Child Lock Unlocked")
@@ -289,37 +380,46 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun transmit(action: String) {
+        vibrateTap()
         val bytes = LloydIrEncoder.buildBytes(state)
         val pattern = LloydIrEncoder.toPulsePattern(bytes)
         if (hasIrBlaster) {
             try {
                 irManager?.transmit(LloydIrEncoder.CARRIER_FREQUENCY_HZ, pattern)
             } catch (e: Exception) {
-                toast("IR transmit error: ${e.message}")
+                toast("IR error: ${e.message}")
             }
         }
-        tvHexFrame.text = "$action → ${LloydIrEncoder.formatHex(bytes)}"
+        tvHexFrame.text = "Action: $action\nProtocol: ${state.codebase} @ 38kHz (${pattern.size} pulses)\nHex: ${LloydIrEncoder.formatHex(bytes)}"
+        savePrefs()
         render()
     }
 
     private fun render() {
-        tvProfile.text = "${state.profile.displayName} • IR: ${state.codebase}"
-        tvLcdPower.text = if (state.power) "ON" else "STANDBY"
+        tvProfile.text = "${state.profile.displayName} • ${state.codebase}"
+        tvLcdPower.text = if (state.power) "● ON" else "○ STANDBY"
         tvLcdTemp.text = if (state.mode == "FAN") "--" else "${state.tempC}°C"
-        tvLcdMode.text = "MODE: ${state.mode}  |  FAN: ${state.fan}"
+        val emoji = when (state.mode) {
+            "COOL" -> "❄️"
+            "DRY" -> "💧"
+            "FAN" -> "🌀"
+            "HEAT" -> "☀️"
+            else -> "🤖"
+        }
+        tvLcdMode.text = "$emoji ${state.mode}  •  FAN: ${state.fan}"
         val extras = listOfNotNull(
             if (state.sixInOneIdx > 0) sixInOneLabels[state.sixInOneIdx] else null,
             if (state.turbo) "TURBO" else null,
             if (state.eco) "ECO" else null,
             if (state.sleep) "SLEEP" else null,
             if (state.dg) "DG" else null,
-            if (state.iceClean) "ICE-CLEAN" else null,
+            if (state.iceClean) "ICE-CL" else null,
             if (state.puroAir) "PURO" else null,
-            if (state.childLock) "LOCKED" else null,
+            if (state.childLock) "🔒 LOCK" else null,
             if (state.timerOnHours > 0) "TMR-ON:${state.timerOnHours}h" else null,
             if (state.timerOffHours > 0) "TMR-OFF:${state.timerOffHours}h" else null
         ).joinToString(" • ")
-        tvLcdDetails.text = "V:${state.vSwing} H:${state.hSwing}" + if (extras.isNotEmpty()) " | $extras" else ""
+        tvLcdDetails.text = "V:${state.vSwing}  H:${state.hSwing}" + if (extras.isNotEmpty()) "  |  $extras" else ""
     }
 
     private fun toast(msg: String) {
