@@ -11,6 +11,10 @@ jobs:
           mv -f MainActivity.kt LloydIrEncoder.kt app/src/main/java/com/lloyd/universalremote/
           mv -f AndroidManifest.xml app/src/main/
           mv -f activity_main.xml app/src/main/res/layout/
+                 mkdir -p app/src/main/res/mipmap-xxxhdpi
+       cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+       cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
+
           cat << 'EOF' > build.gradle.kts
           plugins {
               id("com.android.application") version "8.5.2" apply false
