@@ -1,8 +1,13 @@
 package com.lloyd.universalremote
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.SweepGradient
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
@@ -11,12 +16,15 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
 import android.os.Bundle
+import android.os.CountDownTimer
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.View
 import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -25,13 +33,83 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+class ThermalArcView(context: Context) : View(context) {
+    var progress: Float = 0.57f
+    var active: Boolean = false
+    var dark: Boolean = true
+    var accentColor: Int = Color.parseColor("#38BDF8")
+
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val rect = RectF()
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val stroke = 10f * resources.displayMetrics.density
+        trackPaint.strokeWidth = stroke
+        arcPaint.strokeWidth = stroke
+
+        val pad = stroke * 1.4f
+        val size = minOf(width.toFloat(), height * 1.7f) - pad * 2
+        val left = (width - size) / 2f
+        val top = pad
+        rect.set(left, top, left + size, top + size)
+
+        trackPaint.color = Color.parseColor(if (dark) "#1E293B" else "#660D261A")
+        canvas.drawArc(rect, 165f, 210f, false, trackPaint)
+
+        arcPaint.color = if (active) accentColor else Color.parseColor("#64748B")
+        val sweep = (210f * progress.coerceIn(0.05f, 1f))
+        canvas.drawArc(rect, 165f, sweep, false, arcPaint)
+    }
+}
+
+class AirflowVisualizerView(context: Context) : View(context) {
+    var active: Boolean = false
+    var louverAngleDeg: Float = 25f
+    var waveColor: Int = Color.parseColor("#38BDF8")
+
+    private val louverPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 10f
+        strokeCap = Paint.Cap.ROUND
+        color = Color.parseColor("#334155")
+    }
+    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 5f
+        strokeCap = Paint.Cap.ROUND
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat()
+        val cy = 18f
+        canvas.drawLine(24f, cy, w - 24f, cy + (louverAngleDeg / 6f), louverPaint)
+
+        if (active) {
+            wavePaint.color = waveColor
+            for (i in 0..2) {
+                val x = w * (0.22f + i * 0.28f)
+                canvas.drawLine(x, 34f, x - 10f, 58f, wavePaint)
+                canvas.drawLine(x + 14f, 34f, x + 4f, 58f, wavePaint)
+            }
+        }
+    }
+}
+
 class MainActivity : AppCompatActivity() {
 
     private var irManager: ConsumerIrManager? = null
     private var hasIrBlaster = false
     private val state = RemoteState()
 
-    private val rooms = listOf("Living Room", "Bedroom", "Guest Room", "Office")
+    private val rooms = mutableListOf("Living Room", "Bedroom", "Room 3")
     private var roomIdx = 0
     private var isDarkMode = true
     private var unitFahrenheit = false
@@ -47,11 +125,16 @@ class MainActivity : AppCompatActivity() {
     private var activeTab = 0
     private val handler = Handler(Looper.getMainLooper())
     private var toneGen: ToneGenerator? = null
+    private var sleepTimer: CountDownTimer? = null
+
+    private lateinit var thermalArcView: ThermalArcView
+    private lateinit var airflowView: AirflowVisualizerView
 
     private lateinit var rootContainer: LinearLayout
     private lateinit var tvIrStatus: TextView
     private lateinit var tvProfile: TextView
     private lateinit var tvBrandLabel: TextView
+    private lateinit var tvComfortBadge: TextView
     private lateinit var tvIrLedDot: TextView
     private lateinit var tvLcdPower: TextView
     private lateinit var tvLcdIcons: TextView
@@ -59,11 +142,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvLcdTemp: TextView
     private lateinit var tvLcdSetLabel: TextView
     private lateinit var tvLcdMode: TextView
-    private lateinit var tvLcdSubBadge: TextView
     private lateinit var tvLcdDetails: TextView
     private lateinit var tvMyModeSaved: TextView
     private lateinit var tvIndoorLed: TextView
     private lateinit var tvIndoorStatus: TextView
+    private lateinit var tvAutoOffLabel: TextView
     private lateinit var tvHexFrame: TextView
 
     private lateinit var lcdCard: LinearLayout
@@ -94,6 +177,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        sleepTimer?.cancel()
         toneGen?.release()
         super.onDestroy()
     }
@@ -103,6 +187,7 @@ class MainActivity : AppCompatActivity() {
         tvIrStatus = findViewById(R.id.tvIrStatus)
         tvProfile = findViewById(R.id.tvProfile)
         tvBrandLabel = findViewById(R.id.tvBrandLabel)
+        tvComfortBadge = findViewById(R.id.tvComfortBadge)
         tvIrLedDot = findViewById(R.id.tvIrLedDot)
         tvLcdPower = findViewById(R.id.tvLcdPower)
         tvLcdIcons = findViewById(R.id.tvLcdIcons)
@@ -110,11 +195,11 @@ class MainActivity : AppCompatActivity() {
         tvLcdTemp = findViewById(R.id.tvLcdTemp)
         tvLcdSetLabel = findViewById(R.id.tvLcdSetLabel)
         tvLcdMode = findViewById(R.id.tvLcdMode)
-        tvLcdSubBadge = findViewById(R.id.tvLcdSubBadge)
         tvLcdDetails = findViewById(R.id.tvLcdDetails)
         tvMyModeSaved = findViewById(R.id.tvMyModeSaved)
         tvIndoorLed = findViewById(R.id.tvIndoorLed)
         tvIndoorStatus = findViewById(R.id.tvIndoorStatus)
+        tvAutoOffLabel = findViewById(R.id.tvAutoOffLabel)
         tvHexFrame = findViewById(R.id.tvHexFrame)
         lcdCard = findViewById(R.id.lcdCard)
         tabContainer = findViewById(R.id.tabContainer)
@@ -122,6 +207,12 @@ class MainActivity : AppCompatActivity() {
         viewRemote = findViewById(R.id.viewRemote)
         viewPresets = findViewById(R.id.viewPresets)
         viewDiagnostics = findViewById(R.id.viewDiagnostics)
+
+        thermalArcView = ThermalArcView(this)
+        findViewById<FrameLayout>(R.id.thermalArcHost).addView(thermalArcView, 0)
+
+        airflowView = AirflowVisualizerView(this)
+        findViewById<FrameLayout>(R.id.airflowCanvasHost).addView(airflowView)
     }
 
     private fun dp(value: Int): Float = value * resources.displayMetrics.density
@@ -159,7 +250,10 @@ class MainActivity : AppCompatActivity() {
         isDarkMode = prefs.getBoolean("dark_mode", true)
         unitFahrenheit = prefs.getBoolean("unit_f", false)
         soundEnabled = prefs.getBoolean("sound", true)
-        roomIdx = prefs.getInt("active_room", 0)
+        roomIdx = prefs.getInt("active_room", 0).coerceIn(0, 2)
+        for (i in 0..2) {
+            rooms[i] = prefs.getString("room_name_$i", rooms[i]) ?: rooms[i]
+        }
 
         val profName = prefs.getString(roomKey("profile"), AcProfile.SPLIT_INVERTER.name)
         state.profile = runCatching { AcProfile.valueOf(profName ?: "") }.getOrDefault(AcProfile.SPLIT_INVERTER)
@@ -174,6 +268,9 @@ class MainActivity : AppCompatActivity() {
             .putBoolean("unit_f", unitFahrenheit)
             .putBoolean("sound", soundEnabled)
             .putInt("active_room", roomIdx)
+            .putString("room_name_0", rooms[0])
+            .putString("room_name_1", rooms[1])
+            .putString("room_name_2", rooms[2])
             .putString(roomKey("profile"), state.profile.name)
             .putString(roomKey("codebase"), state.codebase)
             .putInt(roomKey("tempC"), state.tempC)
@@ -198,31 +295,47 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindTopControls() {
         findViewById<Button>(R.id.btnThemeToggle).setOnClickListener {
-            feedbackTap()
-            isDarkMode = !isDarkMode
-            savePrefs()
-            render()
+            feedbackTap(); isDarkMode = !isDarkMode; savePrefs(); render()
         }
         findViewById<Button>(R.id.btnUnitToggle).setOnClickListener {
-            feedbackTap()
-            unitFahrenheit = !unitFahrenheit
-            savePrefs()
-            render()
+            feedbackTap(); unitFahrenheit = !unitFahrenheit; savePrefs(); render()
         }
         findViewById<Button>(R.id.btnSoundToggle).setOnClickListener {
-            soundEnabled = !soundEnabled
-            if (soundEnabled) feedbackTap()
-            savePrefs()
-            render()
+            soundEnabled = !soundEnabled; if (soundEnabled) feedbackTap(); savePrefs(); render()
         }
-        findViewById<Button>(R.id.btnSwitchRoom).setOnClickListener {
-            feedbackTap()
-            savePrefs()
-            roomIdx = (roomIdx + 1) % rooms.size
-            loadRoomState()
-            render()
-            toast("Switched to ${rooms[roomIdx]}")
+        val roomBtnIds = listOf(R.id.btnRoom1, R.id.btnRoom2, R.id.btnRoom3)
+        roomBtnIds.forEachIndexed { idx, btnId ->
+            val b = findViewById<Button>(btnId)
+            b.setOnClickListener {
+                if (roomIdx != idx) {
+                    feedbackTap(); savePrefs(); roomIdx = idx; loadRoomState(); render()
+                    toast("Switched to ${rooms[roomIdx]}")
+                }
+            }
+            b.setOnLongClickListener { showRenameRoomDialog(idx); true }
         }
+        findViewById<Button>(R.id.btnRenameRoom).setOnClickListener {
+            feedbackTap(); showRenameRoomDialog(roomIdx)
+        }
+    }
+
+    private fun showRenameRoomDialog(idx: Int) {
+        val input = EditText(this).apply {
+            setText(rooms[idx])
+            setSelection(text.length)
+            hint = "Enter room name"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Customize Room ${idx + 1}")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val newName = input.text.toString().trim()
+                if (newName.isNotEmpty()) {
+                    rooms[idx] = newName; savePrefs(); render(); toast("Renamed to $newName")
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun bindTabs() {
@@ -240,7 +353,36 @@ class MainActivity : AppCompatActivity() {
         render()
     }
 
+    private fun startAutoOff(minutes: Int) {
+        sleepTimer?.cancel()
+        if (minutes <= 0) {
+            tvAutoOffLabel.text = "AUTO-OFF COUNTDOWN (SLEEP GUARD)"
+            toast("Auto-Off cleared")
+            return
+        }
+        sleepTimer = object : CountDownTimer(minutes * 60_000L, 1000L) {
+            override fun onTick(ms: Long) {
+                val m = ms / 60_000
+                val s = (ms % 60_000) / 1000
+                tvAutoOffLabel.text = "AUTO-OFF IN ${m}m ${s}s"
+            }
+            override fun onFinish() {
+                tvAutoOffLabel.text = "AUTO-OFF COMPLETE"
+                if (state.power) {
+                    state.power = false
+                    transmit("Auto-Off Sleep Guard")
+                }
+            }
+        }.start()
+        toast("AC will auto-turn OFF in $minutes min")
+    }
+
     private fun bindPresets() {
+        findViewById<Button>(R.id.btnOff30m).setOnClickListener { feedbackTap(); startAutoOff(30) }
+        findViewById<Button>(R.id.btnOff1h).setOnClickListener { feedbackTap(); startAutoOff(60) }
+        findViewById<Button>(R.id.btnOff2h).setOnClickListener { feedbackTap(); startAutoOff(120) }
+        findViewById<Button>(R.id.btnOffCancel).setOnClickListener { feedbackTap(); startAutoOff(0) }
+
         findViewById<Button>(R.id.presetChill).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
             state.power = true; state.mode = "COOL"; state.tempC = 18; state.fan = "HIGH"; state.turbo = true; state.eco = false
@@ -268,23 +410,42 @@ class MainActivity : AppCompatActivity() {
             transmit("Test Power (${state.codebase})")
             toast("Sent Power ON using ${state.codebase}")
         }
+        findViewById<Button>(R.id.btnLockPairedCode).setOnClickListener {
+            feedbackTap()
+            savePrefs()
+            toast("Locked ${state.codebase} for ${rooms[roomIdx]}!")
+            showTab(0)
+        }
+    }
+
+    private fun setQuickTemp(t: Int) {
+        if (!checkUnlocked()) return
+        state.power = true
+        if (state.mode == "FAN" || state.eco) state.mode = "COOL"
+        state.eco = false
+        state.tempC = t
+        state.lastTempC = t
+        transmit("Quick Temp ${t}°C")
     }
 
     private fun bindButtons() {
+        findViewById<Button>(R.id.chip18).setOnClickListener { setQuickTemp(18) }
+        findViewById<Button>(R.id.chip22).setOnClickListener { setQuickTemp(22) }
+        findViewById<Button>(R.id.chip24).setOnClickListener { setQuickTemp(24) }
+        findViewById<Button>(R.id.chip26).setOnClickListener { setQuickTemp(26) }
+
         findViewById<Button>(R.id.btnSwitchProfile).setOnClickListener {
             val all = AcProfile.values()
-            state.profile = all[(state.profile.ordinal + 1) % all.size]
+            state.profile = all[(all.indexOf(state.profile) + 1) % all.size]
             state.codebase = state.profile.defaultCodebase
             if (state.mode !in state.profile.modes) state.mode = "COOL"
             transmit("Model: ${state.profile.displayName}")
         }
-
         findViewById<Button>(R.id.btnCycleCodebase).setOnClickListener {
             val next = (codebases.indexOf(state.codebase) + 1) % codebases.size
             state.codebase = codebases[next]
             transmit("IR Protocol: ${state.codebase}")
         }
-
         findViewById<Button>(R.id.btnPower).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
             if (!state.power) {
@@ -293,35 +454,26 @@ class MainActivity : AppCompatActivity() {
                     state.tempC = 24
                 }
             } else {
-                state.lastTempC = state.tempC
-                state.power = false
-                state.iceClean = false
+                state.lastTempC = state.tempC; state.power = false; state.iceClean = false
             }
             transmit(if (state.power) "Power ON" else "Power OFF")
         }
-
         findViewById<Button>(R.id.btnTempUp).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            if (state.mode in listOf("FAN", "Ai/AUTO", "AUTO") || state.eco) {
-                return@setOnClickListener toast("Temp locked in ${if (state.eco) "ECO" else state.mode} mode")
-            }
+            if (state.mode in listOf("FAN", "Ai/AUTO", "AUTO") || state.eco) return@setOnClickListener toast("Temp locked in ${if (state.eco) "ECO" else state.mode}")
             val maxT = if (state.humidityMode) 26 else 30
             if (state.tempC < maxT) state.tempC++
             state.lastTempC = state.tempC
             transmit("Temp + (${state.tempC}°C)")
         }
-
         findViewById<Button>(R.id.btnTempDown).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            if (state.mode in listOf("FAN", "Ai/AUTO", "AUTO") || state.eco) {
-                return@setOnClickListener toast("Temp locked in ${if (state.eco) "ECO" else state.mode} mode")
-            }
+            if (state.mode in listOf("FAN", "Ai/AUTO", "AUTO") || state.eco) return@setOnClickListener toast("Temp locked in ${if (state.eco) "ECO" else state.mode}")
             val minT = if (state.humidityMode) 22 else 16
             if (state.tempC > minT) state.tempC--
             state.lastTempC = state.tempC
             transmit("Temp - (${state.tempC}°C)")
         }
-
         findViewById<Button>(R.id.btnMode).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             val modes = state.profile.modes
@@ -329,143 +481,110 @@ class MainActivity : AppCompatActivity() {
             state.humidityMode = false
             transmit("Mode: ${state.mode}")
         }
-
         findViewById<Button>(R.id.btnFan).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             state.fan = fanLevels[(fanLevels.indexOf(state.fan) + 1) % fanLevels.size]
-            state.turbo = false
-            state.silent = state.fan == "SILENT"
+            state.turbo = false; state.silent = state.fan == "SILENT"
             transmit("Fan: ${state.fan}")
         }
-
         findViewById<Button>(R.id.btnVSwing).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             state.vSwing = vSwings[(vSwings.indexOf(state.vSwing) + 1) % vSwings.size]
             transmit("V-Swing: ${state.vSwing}")
         }
-
         findViewById<Button>(R.id.btnHSwing).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             if (!state.profile.supportsHSwing) return@setOnClickListener toast("Not supported on ${state.profile.displayName}")
             state.hSwing = hSwings[(hSwings.indexOf(state.hSwing) + 1) % hSwings.size]
             transmit("H-Swing: ${state.hSwing}")
         }
-
         findViewById<Button>(R.id.btn6in1).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             if (!state.profile.supportsSixInOne) return@setOnClickListener toast("Not supported on ${state.profile.displayName}")
             state.sixInOneIdx = (state.sixInOneIdx + 1) % sixInOneLabels.size
-            state.eco = false
-            state.turbo = state.sixInOneIdx == 5
+            state.eco = false; state.turbo = state.sixInOneIdx == 5
             transmit("6-in-1: ${sixInOneLabels[state.sixInOneIdx]}")
         }
-
         findViewById<Button>(R.id.btnTurbo).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             state.turbo = !state.turbo
             if (state.turbo) { state.eco = false; state.silent = false; state.dg = false; state.fan = "HIGH"; state.mode = "COOL" }
             transmit(if (state.turbo) "Turbo ON" else "Turbo OFF")
         }
-
         findViewById<Button>(R.id.btnEco).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             state.eco = !state.eco
             if (state.eco) { state.turbo = false; state.sixInOneIdx = 0; state.tempC = 24 }
             transmit(if (state.eco) "Eco ON" else "Eco OFF")
         }
-
         findViewById<Button>(R.id.btnSleep).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             state.sleep = !state.sleep
             transmit(if (state.sleep) "Sleep ON" else "Sleep OFF")
         }
-
         findViewById<Button>(R.id.btnSilent).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             state.silent = !state.silent
             if (state.silent) { state.turbo = false; state.fan = "SILENT" } else state.fan = "AUTO"
             transmit(if (state.silent) "Silent ON" else "Silent OFF")
         }
-
         findViewById<Button>(R.id.btnDg).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             if (!state.profile.supportsDg) return@setOnClickListener toast("DG Mode not supported on this model")
-            state.dg = !state.dg
-            if (state.dg) state.turbo = false
+            state.dg = !state.dg; if (state.dg) state.turbo = false
             transmit(if (state.dg) "DG Mode ON" else "DG Mode OFF")
         }
-
         findViewById<Button>(R.id.btnIceClean).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             if (!state.profile.supportsIceClean) return@setOnClickListener toast("Ice Clean not supported on this model")
             state.iceClean = !state.iceClean
             transmit(if (state.iceClean) "Ice Clean ON" else "Ice Clean OFF")
         }
-
         findViewById<Button>(R.id.btnHumidity).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             state.humidityMode = !state.humidityMode
             if (state.humidityMode) state.tempC = state.tempC.coerceIn(22, 26)
             transmit(if (state.humidityMode) "Humidity ON" else "Humidity OFF")
         }
-
         findViewById<Button>(R.id.btnIaq).setOnClickListener {
             if (!checkUnlocked() || !checkPower()) return@setOnClickListener
             state.puroAir = !state.puroAir
             transmit(if (state.puroAir) "PuroAir ON" else "PuroAir OFF")
         }
-
         findViewById<Button>(R.id.btnMyMode).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
             state.power = true; state.mode = savedMyMode.first; state.tempC = savedMyMode.second; state.fan = savedMyMode.third
             transmit("Recall My Mode")
         }
-
         findViewById<Button>(R.id.btnSaveMyMode).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            feedbackTap()
-            savedMyMode = Triple(state.mode, state.tempC, state.fan)
-            render()
+            feedbackTap(); savedMyMode = Triple(state.mode, state.tempC, state.fan); render()
             toast("Saved ${state.mode} ${formatTemp(state.tempC)} to My Mode")
         }
-
         findViewById<Button>(R.id.btnTimerOn).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.timerOnHours = (state.timerOnHours + 1) % 13
-            transmit("Timer ON: ${state.timerOnHours}h")
+            state.timerOnHours = (state.timerOnHours + 1) % 13; transmit("Timer ON: ${state.timerOnHours}h")
         }
-
         findViewById<Button>(R.id.btnTimerOff).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.timerOffHours = (state.timerOffHours + 1) % 13
-            transmit("Timer OFF: ${state.timerOffHours}h")
+            state.timerOffHours = (state.timerOffHours + 1) % 13; transmit("Timer OFF: ${state.timerOffHours}h")
         }
-
         findViewById<Button>(R.id.btnDisplay).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.displayOn = !state.displayOn
-            transmit(if (state.displayOn) "Display ON" else "Display OFF")
+            state.displayOn = !state.displayOn; transmit(if (state.displayOn) "Display ON" else "Display OFF")
         }
-
         findViewById<Button>(R.id.btnWifi).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.wifiOn = !state.wifiOn
-            transmit(if (state.wifiOn) "WiFi ON" else "WiFi OFF")
+            state.wifiOn = !state.wifiOn; transmit(if (state.wifiOn) "WiFi ON" else "WiFi OFF")
         }
-
         findViewById<Button>(R.id.btnFilter).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            transmit("Filter Clean Reset")
-            toast("Filter reminder reset")
+            transmit("Filter Clean Reset"); toast("Filter reminder reset")
         }
-
         findViewById<Button>(R.id.btnLock).setOnClickListener {
-            feedbackTap()
-            state.childLock = !state.childLock
-            render()
+            feedbackTap(); state.childLock = !state.childLock; render()
             toast(if (state.childLock) "Child Lock ON" else "Child Lock Unlocked")
         }
-
         findViewById<Button>(R.id.btnReset).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
             state.power = true; state.mode = "COOL"; state.tempC = 24; state.fan = "AUTO"
@@ -477,18 +596,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkUnlocked(): Boolean {
-        if (state.childLock) {
-            toast("Child Lock ON — tap LOCK to unlock")
-            return false
-        }
+        if (state.childLock) { toast("Child Lock ON — tap LOCK to unlock"); return false }
         return true
     }
 
     private fun checkPower(): Boolean {
-        if (!state.power) {
-            toast("Turn Power ON first")
-            return false
-        }
+        if (!state.power) { toast("Turn Power ON first"); return false }
         return true
     }
 
@@ -502,10 +615,8 @@ class MainActivity : AppCompatActivity() {
             runCatching { irManager?.transmit(LloydIrEncoder.CARRIER_FREQUENCY_HZ, pattern) }
                 .onFailure { toast("IR error: ${it.message}") }
         }
-        // Flash IR LED indicator
         tvIrLedDot.setTextColor(Color.parseColor("#EF4444"))
         handler.postDelayed({ tvIrLedDot.setTextColor(Color.parseColor("#475569")) }, 280)
-
         tvHexFrame.text = "Action: $action\nProtocol: ${state.codebase} @ 38kHz (${pattern.size} pulses)\nHex: ${LloydIrEncoder.formatHex(bytes)}"
         savePrefs()
         render()
@@ -523,11 +634,9 @@ class MainActivity : AppCompatActivity() {
         tvProfile.setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
         tvIrStatus.setTextColor(Color.parseColor(if (dark) "#38BDF8" else "#0284C7"))
 
-        findViewById<Button>(R.id.btnSwitchRoom).text = "🏠 ${rooms[roomIdx]}"
         findViewById<Button>(R.id.btnSwitchProfile).text = "${state.profile.displayName.split(" ").take(2).joinToString(" ")} ▾"
         findViewById<Button>(R.id.btnCycleCodebase).text = state.codebase
 
-        // Top Bar 3D Keys
         val topFill1 = if (dark) "#1A253A" else "#FFFFFF"
         val topFill2 = if (dark) "#0F172A" else "#F1F5F9"
         val topStroke = if (dark) "#2B3B58" else "#CBD5E1"
@@ -535,39 +644,70 @@ class MainActivity : AppCompatActivity() {
         styleKey(R.id.btnThemeToggle, topFill1, topFill2, topStroke, topText, 10)
         styleKey(R.id.btnUnitToggle, topFill1, topFill2, topStroke, topText, 10)
         styleKey(R.id.btnSoundToggle, topFill1, topFill2, topStroke, topText, 10)
-        styleKey(R.id.btnSwitchRoom, topFill1, topFill2, topStroke, topText, 10)
+        styleKey(R.id.btnRenameRoom, topFill1, topFill2, topStroke, topText, 10)
         styleKey(R.id.btnSwitchProfile, topFill1, topFill2, topStroke, topText, 10)
         styleKey(R.id.btnCycleCodebase, if (dark) "#0C2D48" else "#0284C7", if (dark) "#081C2E" else "#0369A1", "#38BDF8", "#FFFFFF", 10)
 
-        // Tabs
+        listOf(R.id.btnRoom1, R.id.btnRoom2, R.id.btnRoom3).forEachIndexed { idx, id ->
+            val btn = findViewById<Button>(id)
+            btn.text = rooms[idx]
+            if (idx == roomIdx) {
+                styleKey(id, if (dark) "#0C2D48" else "#0284C7", if (dark) "#081C2E" else "#0369A1", "#38BDF8", "#FFFFFF", 10)
+            } else {
+                styleKey(id, topFill1, topFill2, topStroke, topText, 10)
+            }
+        }
+
         tabContainer.background = GradientDrawable().apply {
-            cornerRadius = dp(12)
-            setColor(Color.parseColor(if (dark) "#0F172A" else "#CBD5E1"))
+            cornerRadius = dp(12); setColor(Color.parseColor(if (dark) "#0F172A" else "#CBD5E1"))
         }
         listOf(R.id.tabRemote, R.id.tabPresets, R.id.tabDiag).forEachIndexed { idx, id ->
             val btn = findViewById<Button>(id)
             btn.backgroundTintList = null
             if (idx == activeTab) {
-                btn.background = make3DKey("#0EA5E9", "#0284C7", "#38BDF8", 10)
-                btn.setTextColor(Color.WHITE)
+                btn.background = make3DKey("#0EA5E9", "#0284C7", "#38BDF8", 10); btn.setTextColor(Color.WHITE)
             } else {
                 btn.background = GradientDrawable().apply { setColor(Color.TRANSPARENT) }
                 btn.setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#334155"))
             }
         }
 
-        // Remote Chassis (Deep Sapphire-Slate in Dark Mode vs Sculpted Matte-White in Light Mode)
         viewRemote.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             if (dark) intArrayOf(Color.parseColor("#111B2E"), Color.parseColor("#0A101D"))
             else intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#E2E8F0"))
         ).apply {
-            cornerRadius = dp(26)
-            setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#24344D" else "#CBD5E1"))
+            cornerRadius = dp(26); setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#24344D" else "#CBD5E1"))
         }
         tvBrandLabel.setTextColor(Color.parseColor(if (dark) "#64748B" else "#475569"))
 
-        // LCD Display
+        // Comfort Zone Indicator
+        tvComfortBadge.text = when {
+            !state.power -> "STANDBY"
+            state.tempC in 24..26 -> "★ OPTIMAL SAVING"
+            state.tempC < 21 -> "⚡ HIGH COOLING"
+            else -> "COMFORT"
+        }
+        tvComfortBadge.setTextColor(Color.parseColor(when {
+            !state.power -> "#64748B"
+            state.tempC in 24..26 -> "#10B981"
+            state.tempC < 21 -> "#F59E0B"
+            else -> "#38BDF8"
+        }))
+
+        // LCD Card + Thermal Arc
+        val arcAccent = when {
+            !state.power -> Color.parseColor("#64748B")
+            state.mode == "HEAT" -> Color.parseColor("#F97316")
+            state.eco -> Color.parseColor("#10B981")
+            else -> Color.parseColor("#38BDF8")
+        }
+        thermalArcView.progress = (state.tempC - 16) / 14f
+        thermalArcView.active = state.power
+        thermalArcView.dark = dark
+        thermalArcView.accentColor = arcAccent
+        thermalArcView.invalidate()
+
         if (dark) {
             val (c1, c2, border) = when {
                 !state.power -> Triple("#0B1322", "#070C16", "#1E293B")
@@ -576,29 +716,22 @@ class MainActivity : AppCompatActivity() {
                 else -> Triple("#0C2B42", "#081726", "#0EA5E9")
             }
             lcdCard.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor(c1), Color.parseColor(c2))).apply {
-                cornerRadius = dp(18)
-                setStroke(dp(1).toInt(), Color.parseColor(border))
+                cornerRadius = dp(18); setStroke(dp(1).toInt(), Color.parseColor(border))
             }
             tvLcdTemp.setTextColor(Color.parseColor("#F8FAFC"))
-            tvLcdMode.setTextColor(Color.parseColor("#E2E8F0"))
+            tvLcdMode.setTextColor(Color.parseColor("#38BDF8"))
             tvLcdDetails.setTextColor(Color.parseColor("#94A3B8"))
-            tvLcdSubBadge.setTextColor(Color.parseColor("#38BDF8"))
         } else {
-            lcdCard.background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor("#BCE5CC"), Color.parseColor("#9AD3B2"))
-            ).apply {
-                cornerRadius = dp(18)
-                setStroke(dp(2).toInt(), Color.parseColor("#475569"))
+            lcdCard.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#BCE5CC"), Color.parseColor("#9AD3B2"))).apply {
+                cornerRadius = dp(18); setStroke(dp(2).toInt(), Color.parseColor("#475569"))
             }
             tvLcdTemp.setTextColor(Color.parseColor("#0D261A"))
-            tvLcdMode.setTextColor(Color.parseColor("#0D261A"))
+            tvLcdMode.setTextColor(Color.parseColor("#0F5132"))
             tvLcdDetails.setTextColor(Color.parseColor("#1C3D2B"))
-            tvLcdSubBadge.setTextColor(Color.parseColor("#0F5132"))
         }
 
         val timeNow = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
-        tvLcdProtocolBadge.text = "IR: ${state.codebase}"
+        tvLcdProtocolBadge.text = state.codebase
         tvLcdPower.text = if (state.power) "● ON" else "○ STANDBY"
         tvLcdPower.setTextColor(Color.parseColor(if (state.power) (if (dark) "#34D399" else "#065F46") else "#64748B"))
         tvLcdIcons.text = listOfNotNull(
@@ -608,30 +741,35 @@ class MainActivity : AppCompatActivity() {
         ).joinToString("  ")
         tvLcdTemp.text = if (state.mode == "FAN") "--" else formatTemp(state.tempC)
         tvLcdTemp.alpha = if (state.power) 1.0f else 0.35f
-        tvLcdSetLabel.text = "SET TEMP • $timeNow"
+        tvLcdSetLabel.text = timeNow
 
         val emoji = when (state.mode) {
-            "COOL" -> "❄️"
-            "DRY" -> "💧"
-            "FAN" -> "🌀"
-            "HEAT" -> "☀️"
-            else -> "🤖"
+            "COOL" -> "❄️"; "DRY" -> "💧"; "FAN" -> "🌀"; "HEAT" -> "☀️"; else -> "🤖"
         }
-        tvLcdMode.text = "$emoji ${state.mode}"
-        tvLcdSubBadge.text = "FAN: ${state.fan}" + if (state.sixInOneIdx > 0) " • ${sixInOneLabels[state.sixInOneIdx]}" else ""
+        tvLcdMode.text = "$emoji ${state.mode}  •  FAN ${state.fan}"
         val extras = listOfNotNull(
+            if (state.sixInOneIdx > 0) sixInOneLabels[state.sixInOneIdx] else null,
             if (state.turbo) "TURBO" else null,
             if (state.eco) "ECO" else null,
             if (state.sleep) "SLEEP" else null,
             if (state.dg) "DG" else null,
             if (state.iceClean) "ICE-CL" else null,
-            if (state.puroAir) "PURO" else null,
-            if (state.timerOnHours > 0) "TMR-ON ${state.timerOnHours}h" else null,
-            if (state.timerOffHours > 0) "TMR-OFF ${state.timerOffHours}h" else null
+            if (state.puroAir) "PURO" else null
         ).joinToString(" • ")
-        tvLcdDetails.text = "V:${state.vSwing}  |  H:${state.hSwing}" + if (extras.isNotEmpty()) "\n$extras" else ""
+        tvLcdDetails.text = "V:${state.vSwing} | H:${state.hSwing}" + if (extras.isNotEmpty()) " • $extras" else ""
 
-        // Power Button: Clear ON (Green) vs POWER (Red)
+        // Quick Temp Chips
+        val kTop = if (dark) "#1C2942" else "#FFFFFF"
+        val kBot = if (dark) "#111A2B" else "#F1F5F9"
+        val kStroke = if (dark) "#2B3E5E" else "#CBD5E1"
+        val kText = if (dark) "#E2E8F0" else "#1E293B"
+        listOf(18 to R.id.chip18, 22 to R.id.chip22, 24 to R.id.chip24, 26 to R.id.chip26).forEach { (temp, id) ->
+            val selected = state.power && state.tempC == temp
+            if (selected) styleKey(id, "#0EA5E9", "#0284C7", "#38BDF8", "#FFFFFF", 10)
+            else styleKey(id, kTop, kBot, kStroke, kText, 10)
+        }
+
+        // Power Button
         val btnPower = findViewById<Button>(R.id.btnPower)
         btnPower.backgroundTintList = null
         if (state.power) {
@@ -641,12 +779,6 @@ class MainActivity : AppCompatActivity() {
             btnPower.text = "⏻\nPOWER"
             btnPower.background = make3DKey("#EF4444", "#B91C1C", "#F87171", 15, "#44FFFFFF")
         }
-
-        // 3D Hardware Keys (Dark Slate Metallic vs Matte Pearl White)
-        val kTop = if (dark) "#1C2942" else "#FFFFFF"
-        val kBot = if (dark) "#111A2B" else "#F1F5F9"
-        val kStroke = if (dark) "#2B3E5E" else "#CBD5E1"
-        val kText = if (dark) "#E2E8F0" else "#1E293B"
 
         styleKey(R.id.btnTempUp, kTop, kBot, kStroke, kText, 15)
         styleKey(R.id.btnTempDown, kTop, kBot, kStroke, kText, 15)
@@ -660,11 +792,8 @@ class MainActivity : AppCompatActivity() {
         styleKey(R.id.btnSaveMyMode, kTop, kBot, kStroke, kText, 10)
 
         fun setToggleKey(id: Int, active: Boolean, activeAccent: String, idleText: String) {
-            if (active) {
-                styleKey(id, if (dark) "#0F2D4A" else "#DBEAFE", if (dark) "#091E33" else "#BFDBFE", activeAccent, if (dark) "#FFFFFF" else "#1E40AF")
-            } else {
-                styleKey(id, kTop, kBot, kStroke, idleText)
-            }
+            if (active) styleKey(id, if (dark) "#0F2D4A" else "#DBEAFE", if (dark) "#091E33" else "#BFDBFE", activeAccent, if (dark) "#FFFFFF" else "#1E40AF")
+            else styleKey(id, kTop, kBot, kStroke, idleText)
         }
         setToggleKey(R.id.btn6in1, state.sixInOneIdx > 0, "#FBBF24", "#FBBF24")
         setToggleKey(R.id.btnTurbo, state.turbo, "#F87171", "#F87171")
@@ -683,40 +812,40 @@ class MainActivity : AppCompatActivity() {
 
         tvMyModeSaved.text = "Saved: ${savedMyMode.first} ${formatTemp(savedMyMode.second)}"
 
-        // Indoor Unit & Energy Cost Estimator (₹8/kWh)
+        // Indoor Unit & Animated Louver
         indoorUnitCard.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             if (dark) intArrayOf(Color.parseColor("#162238"), Color.parseColor("#0D1524"))
             else intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#E2E8F0"))
         ).apply {
-            cornerRadius = dp(18)
-            setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#2B3E5E" else "#CBD5E1"))
+            cornerRadius = dp(18); setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#2B3E5E" else "#CBD5E1"))
         }
-        tvIndoorLed.background = GradientDrawable().apply {
-            cornerRadius = dp(8)
-            setColor(Color.parseColor("#020617"))
-        }
+        tvIndoorLed.background = GradientDrawable().apply { cornerRadius = dp(8); setColor(Color.parseColor("#020617")) }
         tvIndoorLed.text = when {
-            !state.power -> "--"
-            !state.displayOn -> "••"
-            state.iceClean -> "CL"
-            state.dg -> "dg"
-            state.puroAir -> "Pu"
-            state.mode == "FAN" -> "FN"
+            !state.power -> "--"; !state.displayOn -> "••"; state.iceClean -> "CL"
+            state.dg -> "dg"; state.puroAir -> "Pu"; state.mode == "FAN" -> "FN"
             else -> formatTemp(state.tempC)
         }
-        val watts = if (!state.power) 0 else if (state.mode == "FAN") 45 else if (state.turbo) 1580 else if (state.eco) 690 else if (state.dg) 620 else if (state.sixInOneIdx > 0) (1150 * (listOf(100, 40, 60, 80, 100, 110)[state.sixInOneIdx]) / 100) else 930
-        val costPerHr = String.format(Locale.getDefault(), "%.2f", (watts / 1000.0) * 8.0)
-        tvIndoorStatus.text = if (state.power) "${state.mode} • Fan ${state.fan} • $watts W (≈ ₹$costPerHr/hr)" else "Standby • 0 W (₹0.00/hr)"
+        airflowView.active = state.power
+        airflowView.louverAngleDeg = when (state.vSwing) {
+            "P1" -> 5f; "P2" -> 15f; "P3" -> 25f; "P4" -> 40f; "P5" -> 55f; else -> 30f
+        }
+        airflowView.waveColor = if (state.mode == "HEAT") Color.parseColor("#F97316") else Color.parseColor("#38BDF8")
+        airflowView.invalidate()
 
+        val watts = if (!state.power) 0 else if (state.mode == "FAN") 45 else if (state.turbo) 1580 else if (state.eco) 690 else if (state.dg) 620 else if (state.sixInOneIdx > 0) (1150 * (listOf(100, 40, 60, 80, 100, 110)[state.sixInOneIdx]) / 100) else 930
+        tvIndoorStatus.text = if (state.power) "${state.mode} • Fan ${state.fan} • $watts W" else "Standby • 0 W"
+
+        listOf(R.id.btnOff30m, R.id.btnOff1h, R.id.btnOff2h, R.id.btnOffCancel).forEach {
+            styleKey(it, kTop, kBot, kStroke, kText, 10)
+        }
         listOf(R.id.presetChill, R.id.presetBee24, R.id.presetSleep, R.id.presetDry).forEach {
             styleKey(it, kTop, kBot, kStroke, kText, 14)
         }
         styleKey(R.id.btnTestPowerAll, "#0EA5E9", "#0284C7", "#38BDF8", "#FFFFFF", 14)
+        styleKey(R.id.btnLockPairedCode, "#16A34A", "#15803D", "#4ADE80", "#FFFFFF", 14)
         tvHexFrame.background = GradientDrawable().apply {
-            cornerRadius = dp(14)
-            setColor(Color.parseColor("#020617"))
-            setStroke(dp(1).toInt(), Color.parseColor("#1E293B"))
+            cornerRadius = dp(14); setColor(Color.parseColor("#020617")); setStroke(dp(1).toInt(), Color.parseColor("#1E293B"))
         }
     }
 
