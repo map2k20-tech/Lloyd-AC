@@ -11,8 +11,6 @@ jobs:
           mv -f MainActivity.kt LloydIrEncoder.kt app/src/main/java/com/lloyd/universalremote/
           mv -f AndroidManifest.xml app/src/main/
           mv -f activity_main.xml app/src/main/res/layout/
-          cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
           printf "android.useAndroidX=true\n" > gradle.properties
           cat << 'EOF' > build.gradle.kts
           plugins {
