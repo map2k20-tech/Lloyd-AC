@@ -1,6 +1,10 @@
 package com.lloyd.universalremote
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.hardware.ConsumerIrManager
 import android.os.Build
 import android.os.Bundle
@@ -26,14 +30,18 @@ class MainActivity : AppCompatActivity() {
     private val codebases = listOf("PULSE-01", "OEM-GREE", "OEM-HAIER", "OEM-MIDEA")
 
     private var savedMyMode = Triple("COOL", 24, "AUTO")
+    private var activeTab = 0
 
     private lateinit var tvIrStatus: TextView
     private lateinit var tvProfile: TextView
     private lateinit var tvLcdPower: TextView
+    private lateinit var tvLcdProtocolBadge: TextView
     private lateinit var tvLcdTemp: TextView
     private lateinit var tvLcdMode: TextView
     private lateinit var tvLcdDetails: TextView
     private lateinit var tvHexFrame: TextView
+    private lateinit var lcdCard: LinearLayout
+    private lateinit var tabContainer: LinearLayout
 
     private lateinit var viewRemote: LinearLayout
     private lateinit var viewPresets: LinearLayout
@@ -51,25 +59,68 @@ class MainActivity : AppCompatActivity() {
         tvIrStatus = findViewById(R.id.tvIrStatus)
         tvProfile = findViewById(R.id.tvProfile)
         tvLcdPower = findViewById(R.id.tvLcdPower)
+        tvLcdProtocolBadge = findViewById(R.id.tvLcdProtocolBadge)
         tvLcdTemp = findViewById(R.id.tvLcdTemp)
         tvLcdMode = findViewById(R.id.tvLcdMode)
         tvLcdDetails = findViewById(R.id.tvLcdDetails)
         tvHexFrame = findViewById(R.id.tvHexFrame)
+        lcdCard = findViewById(R.id.lcdCard)
+        tabContainer = findViewById(R.id.tabContainer)
 
         viewRemote = findViewById(R.id.viewRemote)
         viewPresets = findViewById(R.id.viewPresets)
         viewDiagnostics = findViewById(R.id.viewDiagnostics)
 
         tvIrStatus.text = if (hasIrBlaster) {
-            "IR Blaster Active • 38 kHz Ready"
+            "IR BLASTER READY • 38 KHZ"
         } else {
-            "No IR Blaster Detected (Preview Mode)"
+            "PREVIEW MODE • NO IR HARDWARE"
         }
 
+        styleStaticSurfaces()
         bindTabs()
         bindButtons()
         bindPresets()
         render()
+    }
+
+    private fun dp(value: Int): Float = value * resources.displayMetrics.density
+
+    private fun makeGlassButton(fillHex: String, strokeHex: String, radiusDp: Int = 14): RippleDrawable {
+        val shape = GradientDrawable().apply {
+            cornerRadius = dp(radiusDp)
+            setColor(Color.parseColor(fillHex))
+            setStroke(dp(1).toInt(), Color.parseColor(strokeHex))
+        }
+        return RippleDrawable(ColorStateList.valueOf(Color.parseColor("#3338BDF8")), shape, null)
+    }
+
+    private fun styleButton(id: Int, fillHex: String = "#111A2B", strokeHex: String = "#1F2D45", radiusDp: Int = 14) {
+        val btn = findViewById<Button>(id)
+        btn.backgroundTintList = null
+        btn.background = makeGlassButton(fillHex, strokeHex, radiusDp)
+    }
+
+    private fun styleStaticSurfaces() {
+        tabContainer.background = GradientDrawable().apply {
+            cornerRadius = dp(14)
+            setColor(Color.parseColor("#0F172A"))
+            setStroke(dp(1).toInt(), Color.parseColor("#1E293B"))
+        }
+        tvHexFrame.background = GradientDrawable().apply {
+            cornerRadius = dp(16)
+            setColor(Color.parseColor("#050A12"))
+            setStroke(dp(1).toInt(), Color.parseColor("#1E293B"))
+        }
+        styleButton(R.id.btnSwitchProfile, "#111A2B", "#26354D", 18)
+        styleButton(R.id.btnCycleCodebase, "#0C2438", "#0284C7", 18)
+        styleButton(R.id.btnTempUp, "#162238", "#2B3E5E", 14)
+        styleButton(R.id.btnTempDown, "#162238", "#2B3E5E", 14)
+
+        listOf(R.id.presetChill, R.id.presetBee24, R.id.presetSleep, R.id.presetDry).forEach {
+            styleButton(it, "#111A2B", "#23324D", 16)
+        }
+        styleButton(R.id.btnTestPowerAll, "#0284C7", "#38BDF8", 16)
     }
 
     private fun loadPrefs() {
@@ -108,9 +159,26 @@ class MainActivity : AppCompatActivity() {
 
     private fun showTab(index: Int) {
         vibrateTap()
+        activeTab = index
         viewRemote.visibility = if (index == 0) View.VISIBLE else View.GONE
         viewPresets.visibility = if (index == 1) View.VISIBLE else View.GONE
         viewDiagnostics.visibility = if (index == 2) View.VISIBLE else View.GONE
+        renderTabs()
+    }
+
+    private fun renderTabs() {
+        val tabs = listOf(R.id.tabRemote, R.id.tabPresets, R.id.tabDiag)
+        tabs.forEachIndexed { idx, id ->
+            val btn = findViewById<Button>(id)
+            btn.backgroundTintList = null
+            if (idx == activeTab) {
+                btn.background = makeGlassButton("#1E293B", "#38BDF8", 11)
+                btn.setTextColor(Color.WHITE)
+            } else {
+                btn.background = makeGlassButton("#00000000", "#00000000", 11)
+                btn.setTextColor(Color.parseColor("#94A3B8"))
+            }
+        }
     }
 
     private fun bindPresets() {
@@ -396,9 +464,39 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        tvProfile.text = "${state.profile.displayName} • ${state.codebase}"
-        tvLcdPower.text = if (state.power) "● ON" else "○ STANDBY"
-        tvLcdTemp.text = if (state.mode == "FAN") "--" else "${state.tempC}°C"
+        renderTabs()
+        tvProfile.text = state.profile.displayName
+        tvLcdProtocolBadge.text = state.codebase
+        tvLcdPower.text = if (state.power) "● ACTIVE" else "○ STANDBY"
+        tvLcdPower.setTextColor(Color.parseColor(if (state.power) "#34D399" else "#94A3B8"))
+        tvLcdTemp.text = if (state.mode == "FAN") "--" else "${state.tempC}°"
+
+        // Dynamic Thermostat Card Gradient by Mode & Power
+        val (topCol, botCol, borderCol) = when {
+            !state.power -> Triple("#0D1524", "#090F1A", "#1E293B")
+            state.mode == "HEAT" -> Triple("#2A1510", "#130B0B", "#EA580C")
+            state.eco -> Triple("#0A241E", "#081414", "#10B981")
+            state.sleep -> Triple("#1B1230", "#0E0B1A", "#8B5CF6")
+            else -> Triple("#0B2538", "#0A1424", "#0EA5E9")
+        }
+        lcdCard.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor(topCol), Color.parseColor(botCol))
+        ).apply {
+            cornerRadius = dp(24)
+            setStroke(dp(1).toInt(), Color.parseColor(borderCol))
+        }
+
+        // Power Orb Button
+        findViewById<Button>(R.id.btnPower).apply {
+            backgroundTintList = null
+            background = if (state.power) {
+                makeGlassButton("#16A34A", "#4ADE80", 32)
+            } else {
+                makeGlassButton("#DC2626", "#F87171", 32)
+            }
+        }
+
         val emoji = when (state.mode) {
             "COOL" -> "❄️"
             "DRY" -> "💧"
@@ -406,7 +504,7 @@ class MainActivity : AppCompatActivity() {
             "HEAT" -> "☀️"
             else -> "🤖"
         }
-        tvLcdMode.text = "$emoji ${state.mode}  •  FAN: ${state.fan}"
+        tvLcdMode.text = "$emoji ${state.mode}  •  FAN ${state.fan}"
         val extras = listOfNotNull(
             if (state.sixInOneIdx > 0) sixInOneLabels[state.sixInOneIdx] else null,
             if (state.turbo) "TURBO" else null,
@@ -416,10 +514,35 @@ class MainActivity : AppCompatActivity() {
             if (state.iceClean) "ICE-CL" else null,
             if (state.puroAir) "PURO" else null,
             if (state.childLock) "🔒 LOCK" else null,
-            if (state.timerOnHours > 0) "TMR-ON:${state.timerOnHours}h" else null,
-            if (state.timerOffHours > 0) "TMR-OFF:${state.timerOffHours}h" else null
+            if (state.timerOnHours > 0) "TMR-ON ${state.timerOnHours}h" else null,
+            if (state.timerOffHours > 0) "TMR-OFF ${state.timerOffHours}h" else null
         ).joinToString(" • ")
-        tvLcdDetails.text = "V:${state.vSwing}  H:${state.hSwing}" + if (extras.isNotEmpty()) "  |  $extras" else ""
+        tvLcdDetails.text = "V:${state.vSwing}  H:${state.hSwing}" + if (extras.isNotEmpty()) "  •  $extras" else ""
+
+        // Tactile Active-State Glow on Grid Buttons
+        fun setBtnGlow(id: Int, active: Boolean, activeFill: String, activeStroke: String) {
+            styleButton(id, if (active) activeFill else "#111A2B", if (active) activeStroke else "#1F2D45", 14)
+        }
+        styleButton(R.id.btnMode)
+        styleButton(R.id.btnFan)
+        styleButton(R.id.btnVSwing)
+        styleButton(R.id.btnHSwing)
+        setBtnGlow(R.id.btn6in1, state.sixInOneIdx > 0, "#2A200B", "#FBBF24")
+        setBtnGlow(R.id.btnTurbo, state.turbo, "#2E1014", "#F87171")
+        setBtnGlow(R.id.btnEco, state.eco, "#0B291E", "#34D399")
+        setBtnGlow(R.id.btnSleep, state.sleep, "#221336", "#C084FC")
+        setBtnGlow(R.id.btnSilent, state.silent, "#10282B", "#2DD4BF")
+        setBtnGlow(R.id.btnDg, state.dg, "#2A200B", "#FBBF24")
+        setBtnGlow(R.id.btnIceClean, state.iceClean, "#0B2638", "#38BDF8")
+        setBtnGlow(R.id.btnHumidity, state.humidityMode, "#0B2638", "#38BDF8")
+        setBtnGlow(R.id.btnIaq, state.puroAir, "#0B291E", "#34D399")
+        styleButton(R.id.btnMyMode)
+        setBtnGlow(R.id.btnTimerOn, state.timerOnHours > 0, "#1E293B", "#94A3B8")
+        setBtnGlow(R.id.btnTimerOff, state.timerOffHours > 0, "#1E293B", "#94A3B8")
+        setBtnGlow(R.id.btnDisplay, state.displayOn, "#162033", "#475569")
+        setBtnGlow(R.id.btnWifi, state.wifiOn, "#0B2638", "#38BDF8")
+        setBtnGlow(R.id.btnLock, state.childLock, "#2A200B", "#FBBF24")
+        styleButton(R.id.btnReset)
     }
 
     private fun toast(msg: String) {
