@@ -1,0 +1,58 @@
+name: Build Lloyd AC Remote APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Organize Android folders
+        run: |
+          mkdir -p app/src/main/java/com/lloyd/universalremote app/src/main/res/layout
+          mv -f MainActivity.kt LloydIrEncoder.kt app/src/main/java/com/lloyd/universalremote/
+          mv -f AndroidManifest.xml app/src/main/
+          mv -f activity_main.xml app/src/main/res/layout/
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.lloyd.universalremote"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.lloyd.universalremote"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+          }
+          EOF
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lloyd-ac-remote-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
