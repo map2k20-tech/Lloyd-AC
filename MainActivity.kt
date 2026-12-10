@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
     private val vSwings = listOf("AUTO", "P1", "P2", "P3", "P4", "P5")
     private val hSwings = listOf("AUTO", "LEFT", "C-LEFT", "CTR", "C-RIGHT", "RIGHT")
     private val sixInOneLabels = listOf("OFF", "C1 (40%)", "C2 (60%)", "C3 (80%)", "C4 (100%)", "C5 (110%)")
-    private val codebases = listOf("OEM-GREE", "OEM-MIDEA", "OEM-HAIER", "OEM-TCL", "OEM-KELVINATOR", "PULSE-01")
+    private val codebases = listOf("LLOYD-HAVELLS", "OEM-GREE", "OEM-MIDEA", "OEM-HAIER", "OEM-TCL", "OEM-KELVINATOR")
 
     private var savedMyMode = Triple("COOL", 24, "AUTO")
     private var activeTab = 0
@@ -257,7 +257,7 @@ class MainActivity : AppCompatActivity() {
 
         val profName = prefs.getString(roomKey("profile"), AcProfile.SPLIT_INVERTER.name)
         state.profile = runCatching { AcProfile.valueOf(profName ?: "") }.getOrDefault(AcProfile.SPLIT_INVERTER)
-        state.codebase = prefs.getString(roomKey("codebase"), state.profile.defaultCodebase) ?: "PULSE-01"
+        state.codebase = prefs.getString(roomKey("codebase"), state.profile.defaultCodebase) ?: "LLOYD-HAVELLS"
         state.tempC = prefs.getInt(roomKey("tempC"), 24)
         state.mode = prefs.getString(roomKey("mode"), "COOL") ?: "COOL"
     }
