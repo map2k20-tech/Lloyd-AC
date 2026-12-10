@@ -119,7 +119,7 @@ class MainActivity : AppCompatActivity() {
     private val vSwings = listOf("AUTO", "P1", "P2", "P3", "P4", "P5")
     private val hSwings = listOf("AUTO", "LEFT", "C-LEFT", "CTR", "C-RIGHT", "RIGHT")
     private val sixInOneLabels = listOf("OFF", "C1 (40%)", "C2 (60%)", "C3 (80%)", "C4 (100%)", "C5 (110%)")
-    private val codebases = listOf("PULSE-01", "OEM-GREE", "OEM-HAIER", "OEM-MIDEA")
+    private val codebases = listOf("OEM-GREE", "OEM-MIDEA", "OEM-HAIER", "OEM-TCL", "OEM-KELVINATOR", "PULSE-01")
 
     private var savedMyMode = Triple("COOL", 24, "AUTO")
     private var activeTab = 0
@@ -610,7 +610,7 @@ class MainActivity : AppCompatActivity() {
     private fun transmit(action: String) {
         feedbackTap()
         val bytes = LloydIrEncoder.buildBytes(state)
-        val pattern = LloydIrEncoder.toPulsePattern(bytes)
+        val pattern = LloydIrEncoder.toPulsePattern(bytes, state.codebase)
         if (hasIrBlaster) {
             runCatching { irManager?.transmit(LloydIrEncoder.CARRIER_FREQUENCY_HZ, pattern) }
                 .onFailure { toast("IR error: ${it.message}") }
