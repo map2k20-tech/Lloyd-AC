@@ -621,6 +621,22 @@
                     android:fontFamily="monospace" />
             </LinearLayout>
 
+
+            <TextView
+                android:id="@+id/tvSignatureFooter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="10dp"
+                android:gravity="center"
+                android:fontFamily="serif"
+                android:letterSpacing="0.14"
+                android:text="By Dr HABEL JOHN"
+                android:textColor="#94A3B8"
+                android:textSize="13sp"
+                android:textStyle="bold|italic" />
+
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

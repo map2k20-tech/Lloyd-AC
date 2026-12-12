@@ -680,6 +680,7 @@ class MainActivity : AppCompatActivity() {
             cornerRadius = dp(26); setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#24344D" else "#CBD5E1"))
         }
         tvBrandLabel.setTextColor(Color.parseColor(if (dark) "#64748B" else "#475569"))
+        findViewById<TextView>(R.id.tvSignatureFooter)?.setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#475569"))
 
         // Comfort Zone Indicator
         tvComfortBadge.text = when {
