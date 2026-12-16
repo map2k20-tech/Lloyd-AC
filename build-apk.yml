@@ -1,4 +1,4 @@
-name: Build Lloyd AC Remote APK
+name: Build Universal AC Remote APK
 
 on:
   push:
@@ -22,11 +22,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Ensure gradle.properties
+        run: printf "android.useAndroidX=true\n" > gradle.properties
+
       - name: Build Debug APK
         run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: lloyd-ac-remote-debug-apk
+          name: universal-ac-remote-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk

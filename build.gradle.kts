@@ -8,7 +8,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.lloyd.universalremote"
+        applicationId = "com.habel.universalacremote"
         minSdk = 24
         targetSdk = 34
         versionCode = 1
