@@ -211,7 +211,7 @@ class MainActivity : AppCompatActivity() {
         if (!prefs.getBoolean("has_completed_setup", false)) {
             showFirstTimeSetupWizard()
         }
-    
+    }
 
     override fun onDestroy() {
         sleepTimer?.cancel()
@@ -1356,8 +1356,6 @@ class MainActivity : AppCompatActivity() {
                 setColor(Color.parseColor(if (dark) "#0F172A" else "#F8FAFC"))
                 setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#1E293B" else "#CBD5E1"))
             }
-            setTextColor(Color.parseColor(if (dark) "#CBD5E1" else "#334155"))
-        }
             setTextColor(Color.parseColor(if (dark) "#CBD5E1" else "#334155"))
         }
         styleKey(R.id.btnLockPairedCode, "#16A34A", "#15803D", "#4ADE80", "#FFFFFF", 14)
