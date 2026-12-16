@@ -20,22 +20,7 @@
             </intent-filter>
         </activity>
 
-        <receiver
-            android:name=".AcRemoteWidgetProvider"
-            android:exported="true"
-            android:label="AC Remote Quick Bar">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.lloyd.universalremote.WIDGET_POWER" />
-                <action android:name="com.lloyd.universalremote.WIDGET_UP" />
-                <action android:name="com.lloyd.universalremote.WIDGET_DOWN" />
-                <action android:name="com.lloyd.universalremote.WIDGET_24" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/ac_widget_info" />
-        </receiver>
-
+        
         <service
             android:name=".AcQuickTileService"
             android:exported="true"
