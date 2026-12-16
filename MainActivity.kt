@@ -211,7 +211,7 @@ class MainActivity : AppCompatActivity() {
         if (!prefs.getBoolean("has_completed_setup", false)) {
             showFirstTimeSetupWizard()
         }
-    }
+    
 
     override fun onDestroy() {
         sleepTimer?.cancel()
