@@ -1496,7 +1496,7 @@ class MainActivity : AppCompatActivity() {
             state.turbo -> Color.parseColor("#EF4444")
             else -> Color.parseColor("#38BDF8")
         }
-        val lcdStrokeColor = if (state.power) arcAccent else Color.parseColor(if (dark) "#1E293B" else "#94A3B8")
+                val lcdStrokeColor = if (state.power) arcAccent else Color.parseColor(if (dark) "#1E293B" else "#94A3B8")
         lcdCard.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             if (dark) intArrayOf(Color.parseColor("#071324"), Color.parseColor("#030A14"))
