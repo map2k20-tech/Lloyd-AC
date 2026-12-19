@@ -1496,13 +1496,14 @@ class MainActivity : AppCompatActivity() {
             state.turbo -> Color.parseColor("#EF4444")
             else -> Color.parseColor("#38BDF8")
         }
+        val lcdStrokeColor = if (state.power) arcAccent else Color.parseColor(if (dark) "#1E293B" else "#94A3B8")
         lcdCard.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             if (dark) intArrayOf(Color.parseColor("#071324"), Color.parseColor("#030A14"))
             else intArrayOf(Color.parseColor("#E6F2F8"), Color.parseColor("#D4E7F1"))
         ).apply {
             cornerRadius = dp(18)
-            setStroke(dp(2).toInt(), if (state.power) arcAccent else Color.parseColor(if (dark) "#1E293B" else "#94A3B8"))
+            setStroke(dp(2).toInt(), lcdStrokeColor)
         }
 
         thermalArcView.active = state.power
