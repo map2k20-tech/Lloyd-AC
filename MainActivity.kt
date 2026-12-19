@@ -1400,8 +1400,9 @@ class MainActivity : AppCompatActivity() {
         if (hasIrBlaster) runCatching { irManager?.transmit(LloydIrEncoder.CARRIER_FREQUENCY_HZ, pattern) }
         tvHexFrame.text = "Action: $action\nProtocol: ${state.codebase} (38 kHz)\nFrame (${bytes.size}B): ${LloydIrEncoder.formatHex(bytes)}\nPulses: ${pattern.size} timings"
         tvIrLedDot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#EF4444")) }
+        val ledColor = if (state.power) Color.parseColor("#10B981") else Color.parseColor("#475569")
         tvIrLedDot.postDelayed({
-            tvIrLedDot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (state.power) Color.parseColor("#10B981") else Color.parseColor("#475569")) }
+            tvIrLedDot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(ledColor) }
         }, 200)
         savePrefs()
         render()
@@ -1510,8 +1511,9 @@ class MainActivity : AppCompatActivity() {
         thermalArcView.trackColor = Color.parseColor(if (dark) "#1E293B" else "#CBD5E1")
         thermalArcView.invalidate()
 
+        val activeLedColor = if (state.power) Color.parseColor("#10B981") else Color.parseColor("#475569")
         tvIrLedDot.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL; setColor(if (state.power) Color.parseColor("#10B981") else Color.parseColor("#475569"))
+            shape = GradientDrawable.OVAL; setColor(activeLedColor)
         }
         tvIrCodeMini.text = state.codebase
         tvLcdPower.text = if (state.power) "● ON" else "○ STANDBY"
