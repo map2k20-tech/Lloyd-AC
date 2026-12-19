@@ -428,7 +428,7 @@
                         <FrameLayout
                             android:id="@+id/thermalArcHost"
                             android:layout_width="match_parent"
-                            android:layout_height="122dp"
+                            android:layout_height="154dp"
                             android:layout_marginTop="2dp"
                             android:layout_marginBottom="2dp">
 
@@ -438,7 +438,7 @@
                                 android:layout_gravity="center"
                                 android:gravity="center"
                                 android:orientation="vertical"
-                                android:paddingTop="14dp">
+                                android:paddingTop="12dp">
 
                                 <TextView
                                     android:id="@+id/tvLcdTemp"
@@ -448,15 +448,16 @@
                                     android:includeFontPadding="false"
                                     android:text="24°C"
                                     android:textColor="#38BDF8"
-                                    android:textSize="48sp" />
+                                    android:textSize="42sp" />
 
                                 <TextView
                                     android:id="@+id/tvLcdModeFan"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="❄️ COOL  •  FAN AUTO"
+                                    android:layout_marginTop="4dp"
+                                    android:text="COOL  •  FAN AUTO"
                                     android:textColor="#38BDF8"
-                                    android:textSize="12sp"
+                                    android:textSize="11sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
                         </FrameLayout>
@@ -502,95 +503,108 @@
                     <!-- PRIMARY DECK: VECTOR POWER, TEMP +, TEMP - -->
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="62dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
                         <Button
                             android:id="@+id/btnPower"
                             android:layout_width="0dp"
-                            android:layout_height="58dp"
+                            android:layout_height="match_parent"
                             android:layout_weight="1"
                             android:layout_marginEnd="6dp"
                             android:drawableTop="@drawable/ic_power"
                             android:drawablePadding="2dp"
+                            android:gravity="center"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
+                            android:letterSpacing="0"
                             android:minWidth="0dp"
                             android:minHeight="0dp"
                             android:paddingTop="8dp"
                             android:paddingBottom="6dp"
+                            android:paddingLeft="0dp"
+                            android:paddingRight="0dp"
                             android:singleLine="true"
                             android:text="POWER"
+                            android:textAllCaps="false"
                             android:textColor="#FFFFFF"
                             android:textSize="10sp"
                             android:textStyle="bold" />
                         <Button
                             android:id="@+id/btnTempUp"
                             android:layout_width="0dp"
-                            android:layout_height="58dp"
+                            android:layout_height="match_parent"
                             android:layout_weight="1"
                             android:layout_marginEnd="6dp"
+                            android:gravity="center"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
+                            android:letterSpacing="0"
                             android:minWidth="0dp"
                             android:minHeight="0dp"
-                            android:padding="2dp"
-                            android:text="▲\nTEMP +"
+                            android:padding="0dp"
+                            android:text="▲&#10;TEMP +"
+                            android:textAllCaps="false"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                         <Button
                             android:id="@+id/btnTempDown"
                             android:layout_width="0dp"
-                            android:layout_height="58dp"
+                            android:layout_height="match_parent"
                             android:layout_weight="1"
+                            android:gravity="center"
                             android:insetTop="0dp"
                             android:insetBottom="0dp"
+                            android:letterSpacing="0"
                             android:minWidth="0dp"
                             android:minHeight="0dp"
-                            android:padding="2dp"
-                            android:text="▼\nTEMP -"
+                            android:padding="0dp"
+                            android:text="▼&#10;TEMP -"
+                            android:textAllCaps="false"
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <!-- ROW 2: MODE, FAN, V-SWING, H-SWING -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
-                        <Button android:id="@+id/btnMode" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="MODE" android:textSize="10sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnFan" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="FAN" android:textSize="10sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnVSwing" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="V-SWING" android:textSize="9sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnHSwing" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="H-SWING" android:textSize="9sp" android:textStyle="bold" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:baselineAligned="false" android:orientation="horizontal">
+                        <Button android:id="@+id/btnMode" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="MODE" android:textAllCaps="false" android:textSize="10.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnFan" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="FAN" android:textAllCaps="false" android:textSize="10.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnVSwing" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="V-SWING" android:textAllCaps="false" android:textSize="10sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnHSwing" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="H-SWING" android:textAllCaps="false" android:textSize="10sp" android:textStyle="bold" />
                     </LinearLayout>
 
                     <!-- ROW 3: 6-in-1, TURBO, ECO, SLEEP -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
-                        <Button android:id="@+id/btn6in1" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="6-in-1" android:textColor="#FBBF24" android:textSize="9.5sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnTurbo" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="TURBO" android:textColor="#F87171" android:textSize="9.5sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnEco" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="ECO" android:textColor="#34D399" android:textSize="10sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnSleep" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="SLEEP" android:textColor="#C084FC" android:textSize="9.5sp" android:textStyle="bold" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="7dp" android:baselineAligned="false" android:orientation="horizontal">
+                        <Button android:id="@+id/btn6in1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="6-in-1" android:textAllCaps="false" android:textColor="#FBBF24" android:textSize="10sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnTurbo" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="TURBO" android:textAllCaps="false" android:textColor="#F87171" android:textSize="10sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnEco" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="ECO" android:textAllCaps="false" android:textColor="#34D399" android:textSize="10.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnSleep" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="SLEEP" android:textAllCaps="false" android:textColor="#C084FC" android:textSize="10sp" android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- ROW 4: SILENT, DG MODE, ICE CLEAN, HUMID -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
-                        <Button android:id="@+id/btnSilent" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="SILENT" android:textColor="#2DD4BF" android:textSize="9.5sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnDg" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="DG" android:textColor="#FBBF24" android:textSize="10sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnIceClean" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="CLEAN" android:textColor="#38BDF8" android:textSize="9.5sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnHumidity" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="HUMID" android:textColor="#38BDF8" android:textSize="9.5sp" android:textStyle="bold" />
+                    <!-- ROW 4: SILENT, DG, CLEAN, HUMID -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="7dp" android:baselineAligned="false" android:orientation="horizontal">
+                        <Button android:id="@+id/btnSilent" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="SILENT" android:textAllCaps="false" android:textColor="#2DD4BF" android:textSize="10sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnDg" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="DG" android:textAllCaps="false" android:textColor="#FBBF24" android:textSize="10.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnIceClean" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="CLEAN" android:textAllCaps="false" android:textColor="#38BDF8" android:textSize="10sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnHumidity" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="HUMID" android:textAllCaps="false" android:textColor="#38BDF8" android:textSize="10sp" android:textStyle="bold" />
                     </LinearLayout>
 
                     <!-- ROW 5: IAQ, MY MODE, TMR ON, TMR OFF -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
-                        <Button android:id="@+id/btnIaq" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="IAQ" android:textColor="#34D399" android:textSize="10sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnMyMode" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="MY MODE" android:textColor="#F472B6" android:textSize="8.5sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnTimerOn" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:layout_marginEnd="5dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="TMR ON" android:textSize="9sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnTimerOff" android:layout_width="0dp" android:layout_height="44dp" android:layout_weight="1" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="2dp" android:paddingEnd="2dp" android:singleLine="true" android:text="TMR OFF" android:textSize="9sp" android:textStyle="bold" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="7dp" android:baselineAligned="false" android:orientation="horizontal">
+                        <Button android:id="@+id/btnIaq" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="IAQ" android:textAllCaps="false" android:textColor="#34D399" android:textSize="10.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnMyMode" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="MY MODE" android:textAllCaps="false" android:textColor="#F472B6" android:textSize="9.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnTimerOn" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="5dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="TMR ON" android:textAllCaps="false" android:textSize="9.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnTimerOff" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="TMR OFF" android:textAllCaps="false" android:textSize="9.5sp" android:textStyle="bold" />
                     </LinearLayout>
 
                     <!-- ROW 6: DISP, WIFI, FILTER, LOCK, RESET -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="7dp" android:orientation="horizontal">
-                        <Button android:id="@+id/btnDisplay" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="1dp" android:paddingEnd="1dp" android:singleLine="true" android:text="DISP" android:textSize="9sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnWifi" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="1dp" android:paddingEnd="1dp" android:singleLine="true" android:text="WIFI" android:textColor="#38BDF8" android:textSize="9sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnFilter" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="1dp" android:paddingEnd="1dp" android:singleLine="true" android:text="FILTER" android:textSize="8.5sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnLock" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="1dp" android:paddingEnd="1dp" android:singleLine="true" android:text="LOCK" android:textColor="#FBBF24" android:textSize="9sp" android:textStyle="bold" />
-                        <Button android:id="@+id/btnReset" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:insetTop="0dp" android:insetBottom="0dp" android:minWidth="0dp" android:minHeight="0dp" android:paddingStart="1dp" android:paddingEnd="1dp" android:singleLine="true" android:text="RESET" android:textColor="#F87171" android:textSize="8.5sp" android:textStyle="bold" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="7dp" android:baselineAligned="false" android:orientation="horizontal">
+                        <Button android:id="@+id/btnDisplay" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="DISP" android:textAllCaps="false" android:textSize="9.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnWifi" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="WIFI" android:textAllCaps="false" android:textColor="#38BDF8" android:textSize="9.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnFilter" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="FILTER" android:textAllCaps="false" android:textSize="9.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnLock" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="4dp" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="LOCK" android:textAllCaps="false" android:textColor="#FBBF24" android:textSize="9.5sp" android:textStyle="bold" />
+                        <Button android:id="@+id/btnReset" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:ellipsize="none" android:gravity="center" android:insetTop="0dp" android:insetBottom="0dp" android:letterSpacing="0" android:minWidth="0dp" android:minHeight="0dp" android:padding="0dp" android:singleLine="true" android:text="RESET" android:textAllCaps="false" android:textColor="#F87171" android:textSize="9.5sp" android:textStyle="bold" />
                     </LinearLayout>
 
                     <!-- SAVE MY MODE -->

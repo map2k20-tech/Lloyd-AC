@@ -65,21 +65,21 @@ class ThermalArcView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val stroke = 10f * resources.displayMetrics.density
-        val pad = stroke + 6f * resources.displayMetrics.density
-        val size = minOf(width.toFloat(), height.toFloat() * 1.15f) - pad * 2
+        val d = resources.displayMetrics.density
+        val stroke = 8.5f * d
+        val size = minOf(width * 0.60f, height * 0.98f)
         val cx = width / 2f
-        val cy = height * 0.64f
+        val cy = height * 0.60f
         rect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
 
         trackPaint.strokeWidth = stroke
         trackPaint.color = trackColor
-        canvas.drawArc(rect, 150f, 240f, false, trackPaint)
+        canvas.drawArc(rect, 155f, 230f, false, trackPaint)
 
         val frac = ((tempC - 16) / 14f).coerceIn(0f, 1f)
         progressPaint.strokeWidth = stroke
         progressPaint.color = if (active) accentColor else Color.parseColor("#475569")
-        canvas.drawArc(rect, 150f, 240f * frac, false, progressPaint)
+        canvas.drawArc(rect, 155f, 230f * frac, false, progressPaint)
     }
 }
 
@@ -320,6 +320,8 @@ class MainActivity : AppCompatActivity() {
         val btn = findViewById<Button>(id) ?: return
         btn.backgroundTintList = null
         btn.background = make3DKey(topHex, botHex, strokeHex, radiusDp)
+        btn.isAllCaps = false
+        btn.letterSpacing = 0f
         if (textHex != null) btn.setTextColor(Color.parseColor(textHex))
     }
 
@@ -408,6 +410,7 @@ class MainActivity : AppCompatActivity() {
             .putInt(roomKey("timerOnHours"), state.timerOnHours)
             .putInt(roomKey("timerOffHours"), state.timerOffHours)
             .apply()
+        AcRemoteWidgetProvider.updateAllWidgets(this)
     }
 
     private fun deleteRoom(idx: Int) {
@@ -1495,7 +1498,7 @@ class MainActivity : AppCompatActivity() {
             state.turbo -> Color.parseColor("#EF4444")
             else -> Color.parseColor("#38BDF8")
         }
-                val lcdStrokeColor = if (state.power) arcAccent else Color.parseColor(if (dark) "#1E293B" else "#94A3B8")
+        val lcdStrokeColor = if (state.power) arcAccent else Color.parseColor(if (dark) "#1E293B" else "#94A3B8")
         lcdCard.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             if (dark) intArrayOf(Color.parseColor("#071324"), Color.parseColor("#030A14"))
