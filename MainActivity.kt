@@ -408,7 +408,6 @@ class MainActivity : AppCompatActivity() {
             .putInt(roomKey("timerOnHours"), state.timerOnHours)
             .putInt(roomKey("timerOffHours"), state.timerOffHours)
             .apply()
-        AcRemoteWidgetProvider.updateAllWidgets(this)
     }
 
     private fun deleteRoom(idx: Int) {
