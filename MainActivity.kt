@@ -2,15 +2,15 @@ package com.lloyd.universalremote
 
 import android.app.AlertDialog
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.SweepGradient
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
 import android.hardware.ConsumerIrManager
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -21,33 +21,43 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
-import android.widget.BaseAdapter
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
+import android.widget.BaseAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.text.Editable
+import android.text.TextWatcher
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 class ThermalArcView(context: Context) : View(context) {
-    var progress: Float = 0.57f
+    var tempC: Int = 24
     var active: Boolean = false
-    var dark: Boolean = true
     var accentColor: Int = Color.parseColor("#38BDF8")
+    var trackColor: Int = Color.parseColor("#1E293B")
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
@@ -56,21 +66,20 @@ class ThermalArcView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val stroke = 10f * resources.displayMetrics.density
+        val pad = stroke + 6f * resources.displayMetrics.density
+        val size = minOf(width.toFloat(), height.toFloat() * 1.15f) - pad * 2
+        val cx = width / 2f
+        val cy = height * 0.64f
+        rect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
+
         trackPaint.strokeWidth = stroke
-        arcPaint.strokeWidth = stroke
+        trackPaint.color = trackColor
+        canvas.drawArc(rect, 150f, 240f, false, trackPaint)
 
-        val pad = stroke * 1.4f
-        val size = minOf(width.toFloat(), height * 1.7f) - pad * 2
-        val left = (width - size) / 2f
-        val top = pad
-        rect.set(left, top, left + size, top + size)
-
-        trackPaint.color = Color.parseColor(if (dark) "#1E293B" else "#660D261A")
-        canvas.drawArc(rect, 165f, 210f, false, trackPaint)
-
-        arcPaint.color = if (active) accentColor else Color.parseColor("#64748B")
-        val sweep = (210f * progress.coerceIn(0.05f, 1f))
-        canvas.drawArc(rect, 165f, sweep, false, arcPaint)
+        val frac = ((tempC - 16) / 14f).coerceIn(0f, 1f)
+        progressPaint.strokeWidth = stroke
+        progressPaint.color = if (active) accentColor else Color.parseColor("#475569")
+        canvas.drawArc(rect, 150f, 240f * frac, false, progressPaint)
     }
 }
 
@@ -79,29 +88,38 @@ class AirflowVisualizerView(context: Context) : View(context) {
     var louverAngleDeg: Float = 25f
     var waveColor: Int = Color.parseColor("#38BDF8")
 
-    private val louverPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        strokeWidth = 10f
+    private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val vanePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 6f
         strokeCap = Paint.Cap.ROUND
-        color = Color.parseColor("#334155")
     }
     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 4f
         style = Paint.Style.STROKE
-        strokeWidth = 5f
         strokeCap = Paint.Cap.ROUND
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val d = resources.displayMetrics.density
         val w = width.toFloat()
-        val cy = 18f
-        canvas.drawLine(24f, cy, w - 24f, cy + (louverAngleDeg / 6f), louverPaint)
+        bodyPaint.color = Color.parseColor("#1E293B")
+        canvas.drawRoundRect(RectF(8 * d, 4 * d, w - 8 * d, 24 * d), 8 * d, 8 * d, bodyPaint)
+
+        vanePaint.color = if (active) Color.parseColor("#CBD5E1") else Color.parseColor("#475569")
+        val rad = Math.toRadians(louverAngleDeg.toDouble())
+        val vx = w / 2f
+        val vy = 24 * d
+        val dx = (cos(rad) * 18 * d).toFloat()
+        val dy = (sin(rad) * 18 * d).toFloat()
+        canvas.drawLine(vx - dx / 2f, vy, vx + dx / 2f, vy + dy, vanePaint)
 
         if (active) {
             wavePaint.color = waveColor
-            for (i in 0..2) {
-                val x = w * (0.22f + i * 0.28f)
-                canvas.drawLine(x, 34f, x - 10f, 58f, wavePaint)
-                canvas.drawLine(x + 14f, 34f, x + 4f, 58f, wavePaint)
+            for (i in -2..2) {
+                val startX = w / 2f + i * 28 * d
+                val endX = startX + (cos(rad) * 10 * d).toFloat()
+                canvas.drawLine(startX, 29 * d, endX, 56 * d, wavePaint)
             }
         }
     }
@@ -113,58 +131,62 @@ class MainActivity : AppCompatActivity() {
     private var hasIrBlaster = false
     private val state = RemoteState()
 
-    private val rooms = mutableListOf("Living Room", "Bedroom", "Room 3")
+    private val rooms = mutableListOf<String>()
     private var roomIdx = 0
     private var isDarkMode = true
     private var unitFahrenheit = false
     private var soundEnabled = true
+    private var showingHomeGrid = true
 
     private val fanLevels = listOf("AUTO", "SILENT", "LOW", "MEDIUM", "HIGH")
     private val vSwings = listOf("AUTO", "P1", "P2", "P3", "P4", "P5")
     private val hSwings = listOf("AUTO", "LEFT", "C-LEFT", "CTR", "C-RIGHT", "RIGHT")
     private val sixInOneLabels = listOf("OFF", "C1 (40%)", "C2 (60%)", "C3 (80%)", "C4 (100%)", "C5 (110%)")
     private val codebases = LloydIrEncoder.allCodebases
-    private var selectedBrandIdx = 1 // Default: Lloyd (Havells)
-    private val curveRunnables = mutableListOf<Runnable>()
 
-    private var savedMyMode = Triple("COOL", 24, "AUTO")
+    private var selectedBrandIdx = 1
     private var activeTab = 0
-    private val handler = Handler(Looper.getMainLooper())
+    private var savedMyMode = Pair("COOL", 24)
     private var toneGen: ToneGenerator? = null
     private var sleepTimer: CountDownTimer? = null
     private val sweepHandler = Handler(Looper.getMainLooper())
     private var sweepRunnable: Runnable? = null
     private var isSweeping = false
     private var sweepStep = 0
+    private val curveRunnables = mutableListOf<Runnable>()
 
-    private lateinit var thermalArcView: ThermalArcView
-    private lateinit var airflowView: AirflowVisualizerView
-
-    private lateinit var rootContainer: LinearLayout
+    // Views
+    private lateinit var rootContainer: View
+    private lateinit var homeGridScreen: LinearLayout
+    private lateinit var remoteScreen: LinearLayout
+    private lateinit var homeRoomsGrid: LinearLayout
     private lateinit var tvIrStatus: TextView
     private lateinit var tvProfile: TextView
     private lateinit var tvBrandLabel: TextView
     private lateinit var tvComfortBadge: TextView
     private lateinit var tvIrLedDot: TextView
+    private lateinit var tvIrCodeMini: TextView
     private lateinit var tvLcdPower: TextView
     private lateinit var tvLcdIcons: TextView
-    private lateinit var tvLcdProtocolBadge: TextView
     private lateinit var tvLcdTemp: TextView
-    private lateinit var tvLcdSetLabel: TextView
-    private lateinit var tvLcdMode: TextView
-    private lateinit var tvLcdDetails: TextView
+    private lateinit var tvLcdModeFan: TextView
+    private lateinit var tvLcdSwing: TextView
+    private lateinit var tvLcdClock: TextView
     private lateinit var tvMyModeSaved: TextView
     private lateinit var tvIndoorLed: TextView
     private lateinit var tvIndoorStatus: TextView
     private lateinit var tvAutoOffLabel: TextView
     private lateinit var tvHexFrame: TextView
-
+    private lateinit var btnPower: Button
+    private lateinit var btnSoundToggle: ImageButton
     private lateinit var lcdCard: LinearLayout
-    private lateinit var tabContainer: LinearLayout
     private lateinit var indoorUnitCard: LinearLayout
+    private lateinit var tabContainer: LinearLayout
     private lateinit var viewRemote: LinearLayout
     private lateinit var viewPresets: LinearLayout
     private lateinit var viewDiagnostics: LinearLayout
+    private lateinit var thermalArcView: ThermalArcView
+    private lateinit var airflowView: AirflowVisualizerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -172,10 +194,22 @@ class MainActivity : AppCompatActivity() {
 
         irManager = getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         hasIrBlaster = irManager?.hasIrEmitter() == true
-        toneGen = runCatching { ToneGenerator(AudioManager.STREAM_SYSTEM, 45) }.getOrNull()
+        toneGen = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 65) }.getOrNull()
 
         bindViews()
-        loadRoomState()
+        loadAllPrefs()
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!showingHomeGrid) {
+                    stopSweep()
+                    showingHomeGrid = true
+                    render()
+                } else {
+                    finish()
+                }
+            }
+        })
 
         val carrierInfo = if (hasIrBlaster) {
             val ranges = runCatching { irManager?.carrierFrequencies }.getOrNull()
@@ -193,7 +227,7 @@ class MainActivity : AppCompatActivity() {
                     .setPositiveButton("Got It", null)
                     .show()
             } else {
-                toast("Point top of phone at AC (3-5m line-of-sight)")
+                toast("Point top of phone at AC (3–5m line-of-sight)")
             }
         }
         findViewById<TextView>(R.id.tvIrChecklist).text = if (hasIrBlaster) {
@@ -202,14 +236,16 @@ class MainActivity : AppCompatActivity() {
             "✕ IR Hardware: Not detected on this phone\n✓ Privacy: Offline • Zero Ads • Zero Tracking\n• Tip: An IR blaster (built-in or USB-C) is required to send AC signals."
         }
 
+        bindHomeControls()
         bindTopControls()
         bindTabs()
         bindButtons()
         bindPresets()
         render()
+
         val prefs = getSharedPreferences("lloyd_pro_remote", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("has_completed_setup", false)) {
-            showFirstTimeSetupWizard()
+            showBrandPickerDialog(isFirstSetup = true, isAddingNewAc = false)
         }
     }
 
@@ -223,26 +259,31 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindViews() {
         rootContainer = findViewById(R.id.rootContainer)
+        homeGridScreen = findViewById(R.id.homeGridScreen)
+        remoteScreen = findViewById(R.id.remoteScreen)
+        homeRoomsGrid = findViewById(R.id.homeRoomsGrid)
         tvIrStatus = findViewById(R.id.tvIrStatus)
         tvProfile = findViewById(R.id.tvProfile)
         tvBrandLabel = findViewById(R.id.tvBrandLabel)
         tvComfortBadge = findViewById(R.id.tvComfortBadge)
         tvIrLedDot = findViewById(R.id.tvIrLedDot)
+        tvIrCodeMini = findViewById(R.id.tvIrCodeMini)
         tvLcdPower = findViewById(R.id.tvLcdPower)
         tvLcdIcons = findViewById(R.id.tvLcdIcons)
-        tvLcdProtocolBadge = findViewById(R.id.tvLcdProtocolBadge)
         tvLcdTemp = findViewById(R.id.tvLcdTemp)
-        tvLcdSetLabel = findViewById(R.id.tvLcdSetLabel)
-        tvLcdMode = findViewById(R.id.tvLcdMode)
-        tvLcdDetails = findViewById(R.id.tvLcdDetails)
+        tvLcdModeFan = findViewById(R.id.tvLcdModeFan)
+        tvLcdSwing = findViewById(R.id.tvLcdSwing)
+        tvLcdClock = findViewById(R.id.tvLcdClock)
         tvMyModeSaved = findViewById(R.id.tvMyModeSaved)
         tvIndoorLed = findViewById(R.id.tvIndoorLed)
         tvIndoorStatus = findViewById(R.id.tvIndoorStatus)
         tvAutoOffLabel = findViewById(R.id.tvAutoOffLabel)
         tvHexFrame = findViewById(R.id.tvHexFrame)
+        btnPower = findViewById(R.id.btnPower)
+        btnSoundToggle = findViewById(R.id.btnSoundToggle)
         lcdCard = findViewById(R.id.lcdCard)
-        tabContainer = findViewById(R.id.tabContainer)
         indoorUnitCard = findViewById(R.id.indoorUnitCard)
+        tabContainer = findViewById(R.id.tabContainer)
         viewRemote = findViewById(R.id.viewRemote)
         viewPresets = findViewById(R.id.viewPresets)
         viewDiagnostics = findViewById(R.id.viewDiagnostics)
@@ -256,7 +297,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun dp(value: Int): Float = value * resources.displayMetrics.density
 
-    private fun make3DKey(topHex: String, botHex: String, strokeHex: String, radiusDp: Int = 13, rippleHex: String = "#3338BDF8"): RippleDrawable {
+    private fun make3DKey(topHex: String, botHex: String, strokeHex: String, radiusDp: Int = 12, rippleHex: String = "#3338BDF8"): RippleDrawable {
         val shadow = GradientDrawable().apply {
             cornerRadius = dp(radiusDp)
             setColor(Color.parseColor(if (isDarkMode) "#02050A" else "#94A3B8"))
@@ -269,14 +310,14 @@ class MainActivity : AppCompatActivity() {
             setStroke(dp(1).toInt(), Color.parseColor(strokeHex))
         }
         val layered = LayerDrawable(arrayOf(shadow, face)).apply {
-            setLayerInset(0, 0, dp(2).toInt(), 0, 0)
             setLayerInset(1, 0, 0, 0, dp(2).toInt())
         }
-        return RippleDrawable(ColorStateList.valueOf(Color.parseColor(rippleHex)), layered, null)
+        val mask = GradientDrawable().apply { cornerRadius = dp(radiusDp); setColor(Color.WHITE) }
+        return RippleDrawable(ColorStateList.valueOf(Color.parseColor(rippleHex)), layered, mask)
     }
 
-    private fun styleKey(id: Int, topHex: String, botHex: String, strokeHex: String, textHex: String? = null, radiusDp: Int = 13) {
-        val btn = findViewById<Button>(id)
+    private fun styleKey(id: Int, topHex: String, botHex: String, strokeHex: String, textHex: String? = null, radiusDp: Int = 12) {
+        val btn = findViewById<Button>(id) ?: return
         btn.backgroundTintList = null
         btn.background = make3DKey(topHex, botHex, strokeHex, radiusDp)
         if (textHex != null) btn.setTextColor(Color.parseColor(textHex))
@@ -284,22 +325,32 @@ class MainActivity : AppCompatActivity() {
 
     private fun roomKey(suffix: String): String = "room_${roomIdx}_$suffix"
 
-    private fun loadRoomState(restoreActiveRoom: Boolean = true) {
+    private fun loadAllPrefs() {
         val prefs = getSharedPreferences("lloyd_pro_remote", Context.MODE_PRIVATE)
         isDarkMode = prefs.getBoolean("dark_mode", true)
         unitFahrenheit = prefs.getBoolean("unit_f", false)
         soundEnabled = prefs.getBoolean("sound", true)
-        if (restoreActiveRoom) {
-            roomIdx = prefs.getInt("active_room", 0).coerceIn(0, 2)
-        }
-        for (i in 0..2) {
-            rooms[i] = prefs.getString("room_name_$i", rooms[i]) ?: rooms[i]
-        }
 
+        val count = prefs.getInt("room_count", 3).coerceAtLeast(1)
+        rooms.clear()
+        val defaults = listOf("Living Room", "Bedroom", "Guest Room")
+        for (i in 0 until count) {
+            val fallback = defaults.getOrElse(i) { "Room ${i + 1}" }
+            rooms.add(prefs.getString("room_name_$i", fallback) ?: fallback)
+        }
+        roomIdx = prefs.getInt("active_room", 0).coerceIn(0, rooms.lastIndex)
+        loadRoomState(restoreActiveRoom = false)
+    }
+
+    private fun loadRoomState(restoreActiveRoom: Boolean = true) {
+        val prefs = getSharedPreferences("lloyd_pro_remote", Context.MODE_PRIVATE)
+        if (restoreActiveRoom && rooms.isNotEmpty()) {
+            roomIdx = prefs.getInt("active_room", 0).coerceIn(0, rooms.lastIndex)
+        }
         val profName = prefs.getString(roomKey("profile"), AcProfile.SPLIT_INVERTER.name)
         state.profile = runCatching { AcProfile.valueOf(profName ?: "") }.getOrDefault(AcProfile.SPLIT_INVERTER)
-        state.codebase = prefs.getString(roomKey("codebase"), state.profile.defaultCodebase) ?: "LLOYD-HAVELLS"
         state.brandName = prefs.getString(roomKey("brandName"), "Lloyd (Havells)") ?: "Lloyd (Havells)"
+        state.codebase = prefs.getString(roomKey("codebase"), state.profile.defaultCodebase) ?: "LLOYD-HAVELLS"
         selectedBrandIdx = LloydIrEncoder.indianBrands.indexOfFirst { it.name == state.brandName }.let { if (it >= 0) it else 1 }
         state.tempC = prefs.getInt(roomKey("tempC"), 24)
         state.mode = prefs.getString(roomKey("mode"), "COOL") ?: "COOL"
@@ -324,17 +375,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun savePrefs() {
-        getSharedPreferences("lloyd_pro_remote", Context.MODE_PRIVATE).edit()
+        val editor = getSharedPreferences("lloyd_pro_remote", Context.MODE_PRIVATE).edit()
             .putBoolean("dark_mode", isDarkMode)
             .putBoolean("unit_f", unitFahrenheit)
             .putBoolean("sound", soundEnabled)
+            .putInt("room_count", rooms.size)
             .putInt("active_room", roomIdx)
-            .putString("room_name_0", rooms[0])
-            .putString("room_name_1", rooms[1])
-            .putString("room_name_2", rooms[2])
-            .putString(roomKey("profile"), state.profile.name)
-            .putString(roomKey("codebase"), state.codebase)
+        for (i in rooms.indices) {
+            editor.putString("room_name_$i", rooms[i])
+        }
+        editor.putString(roomKey("profile"), state.profile.name)
             .putString(roomKey("brandName"), state.brandName)
+            .putString(roomKey("codebase"), state.codebase)
             .putInt(roomKey("tempC"), state.tempC)
             .putString(roomKey("mode"), state.mode)
             .putBoolean(roomKey("power"), state.power)
@@ -356,77 +408,113 @@ class MainActivity : AppCompatActivity() {
             .putInt(roomKey("timerOnHours"), state.timerOnHours)
             .putInt(roomKey("timerOffHours"), state.timerOffHours)
             .apply()
+        AcRemoteWidgetProvider.updateAllWidgets(this)
+    }
+
+    private fun deleteRoom(idx: Int) {
+        if (rooms.size <= 1) {
+            toast("Keep at least 1 AC room")
+            return
+        }
+        val prefs = getSharedPreferences("lloyd_pro_remote", Context.MODE_PRIVATE)
+        val keys = listOf("profile", "brandName", "codebase", "tempC", "mode", "power", "fan", "vSwing", "hSwing", "sixInOneIdx", "turbo", "eco", "sleep", "silent", "dg", "iceClean", "puroAir", "humidityMode", "displayOn", "wifiOn", "childLock", "timerOnHours", "timerOffHours")
+        val edit = prefs.edit()
+        for (i in idx until rooms.lastIndex) {
+            edit.putString("room_name_$i", rooms[i + 1])
+            for (k in keys) {
+                val nextVal = prefs.all["room_${i + 1}_$k"]
+                when (nextVal) {
+                    is String -> edit.putString("room_${i}_$k", nextVal)
+                    is Int -> edit.putInt("room_${i}_$k", nextVal)
+                    is Boolean -> edit.putBoolean("room_${i}_$k", nextVal)
+                    else -> edit.remove("room_${i}_$k")
+                }
+            }
+        }
+        val last = rooms.lastIndex
+        edit.remove("room_name_$last")
+        for (k in keys) edit.remove("room_${last}_$k")
+        rooms.removeAt(idx)
+        edit.putInt("room_count", rooms.size)
+        roomIdx = roomIdx.coerceIn(0, rooms.lastIndex)
+        edit.putInt("active_room", roomIdx)
+        edit.apply()
+        loadRoomState(restoreActiveRoom = false)
+        render()
+        toast("AC removed")
     }
 
     private fun feedbackTap() {
-        val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        if (v != null) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                v.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                @Suppress("DEPRECATION")
-                v.vibrate(18)
-            }
+        rootContainer.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        val vib = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vib?.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            @Suppress("DEPRECATION")
+            vib?.vibrate(18)
         }
         if (soundEnabled) {
             runCatching { toneGen?.startTone(ToneGenerator.TONE_PROP_BEEP, 35) }
         }
     }
 
+    private fun bindHomeControls() {
+        findViewById<Button>(R.id.btnHomeTheme).setOnClickListener {
+            feedbackTap(); isDarkMode = !isDarkMode; savePrefs(); render()
+        }
+        findViewById<Button>(R.id.btnAddAcTop).setOnClickListener {
+            feedbackTap(); showBrandPickerDialog(isFirstSetup = false, isAddingNewAc = true)
+        }
+    }
+
     private fun bindTopControls() {
+        findViewById<Button>(R.id.btnBackToRooms).setOnClickListener {
+            feedbackTap(); stopSweep(); showingHomeGrid = true; render()
+        }
         findViewById<Button>(R.id.btnThemeToggle).setOnClickListener {
             feedbackTap(); isDarkMode = !isDarkMode; savePrefs(); render()
         }
         findViewById<Button>(R.id.btnUnitToggle).setOnClickListener {
             feedbackTap(); unitFahrenheit = !unitFahrenheit; savePrefs(); render()
         }
-        findViewById<Button>(R.id.btnSoundToggle).setOnClickListener {
-            soundEnabled = !soundEnabled; if (soundEnabled) feedbackTap(); savePrefs(); render()
-        }
-        val roomBtnIds = listOf(R.id.btnRoom1, R.id.btnRoom2, R.id.btnRoom3)
-        roomBtnIds.forEachIndexed { idx, btnId ->
-            val b = findViewById<Button>(btnId)
-            b.setOnClickListener {
-                if (roomIdx != idx) {
-                    feedbackTap()
-                    savePrefs()
-                    roomIdx = idx
-                    loadRoomState(restoreActiveRoom = false)
-                    savePrefs()
-                    render()
-                    toast("Switched to ${rooms[roomIdx]}")
-                }
-            }
-            b.setOnLongClickListener { showRenameRoomDialog(idx); true }
+        btnSoundToggle.setOnClickListener {
+            soundEnabled = !soundEnabled
+            if (soundEnabled) feedbackTap()
+            savePrefs()
+            render()
+            toast(if (soundEnabled) "Tap Sound ON" else "Tap Sound OFF")
         }
         findViewById<Button>(R.id.btnRenameRoom).setOnClickListener {
             feedbackTap(); showRenameRoomDialog(roomIdx)
+        }
+        findViewById<Button>(R.id.btnAddAcInTab).setOnClickListener {
+            feedbackTap(); showBrandPickerDialog(isFirstSetup = false, isAddingNewAc = true)
         }
     }
 
     private fun brandLogoMeta(brandName: String): Pair<String, String> {
         return when {
-            brandName.startsWith("Lloyd") -> "LL" to "#0284C7"
-            brandName.startsWith("Voltas") -> "VT" to "#1D4ED8"
-            brandName.startsWith("Daikin") -> "DK" to "#0EA5E9"
-            brandName.startsWith("LG") -> "LG" to "#E11D48"
-            brandName.startsWith("Samsung") -> "SM" to "#1E40AF"
-            brandName.startsWith("Blue Star") -> "BS" to "#2563EB"
-            brandName.startsWith("Hitachi") -> "HT" to "#DC2626"
-            brandName.startsWith("Panasonic") -> "PN" to "#0369A1"
-            brandName.startsWith("O General") -> "OG" to "#0F766E"
-            brandName.startsWith("Godrej") -> "GD" to "#16A34A"
-            brandName.startsWith("Carrier") -> "CR" to "#1E3A8A"
-            brandName.startsWith("Haier") -> "HR" to "#0284C7"
+            brandName.startsWith("Lloyd") -> "LLOYD" to "#D92626"
+            brandName.startsWith("Voltas") -> "VOLTAS" to "#005BAC"
+            brandName.startsWith("Daikin") -> "DAIKIN" to "#0097E0"
+            brandName.startsWith("LG") -> "LG" to "#A50034"
+            brandName.startsWith("Samsung") -> "SAMSUNG" to "#1428A0"
+            brandName.startsWith("Blue Star") -> "BLUE★" to "#0054A6"
+            brandName.startsWith("Hitachi") -> "HITACHI" to "#E60012"
+            brandName.startsWith("Panasonic") -> "Pana" to "#004098"
+            brandName.startsWith("O General") -> "O·GEN" to "#0F766E"
+            brandName.startsWith("Godrej") -> "Godrej" to "#16A34A"
+            brandName.startsWith("Carrier") -> "Carrier" to "#003087"
+            brandName.startsWith("Haier") -> "Haier" to "#005AAB"
             brandName.startsWith("Whirlpool") -> "WP" to "#D97706"
-            brandName.startsWith("TCL") -> "TC" to "#DC2626"
-            brandName.startsWith("IFB") -> "IF" to "#4F46E5"
-            brandName.startsWith("Midea") -> "MD" to "#0891B2"
-            brandName.startsWith("Kelvinator") -> "KL" to "#0D9488"
-            brandName.startsWith("Onida") -> "ON" to "#7C3AED"
-            brandName.startsWith("Croma") -> "CM" to "#059669"
-            brandName.startsWith("Hisense") -> "HS" to "#0D9488"
-            else -> "AC" to "#475569"
+            brandName.startsWith("TCL") -> "TCL" to "#E30613"
+            brandName.startsWith("IFB") -> "IFB" to "#3730A3"
+            brandName.startsWith("Midea") -> "Midea" to "#009FE3"
+            brandName.startsWith("Kelvinator") -> "KELV" to "#0D9488"
+            brandName.startsWith("Onida") -> "ONIDA" to "#7C3AED"
+            brandName.startsWith("Croma") -> "croma" to "#00B59D"
+            brandName.startsWith("Hisense") -> "Hisense" to "#00AAA6"
+            else -> "ALL" to "#EAB308"
         }
     }
 
@@ -438,69 +526,224 @@ class MainActivity : AppCompatActivity() {
         AcProfile.UNIVERSAL_ALL -> "🌐"
     }
 
-    private fun showFirstTimeSetupWizard() {
+    private fun showBrandPickerDialog(isFirstSetup: Boolean, isAddingNewAc: Boolean, forPairingOnly: Boolean = false) {
+        val dark = isDarkMode
         val brands = LloydIrEncoder.indianBrands
-        val adapter = object : BaseAdapter() {
-            override fun getCount(): Int = brands.size
-            override fun getItem(position: Int): Any = brands[position]
-            override fun getItemId(position: Int): Long = position.toLong()
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-                val brand = brands[position]
-                val (code, hex) = brandLogoMeta(brand.name)
-                val row = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    setPadding(dp(14).toInt(), dp(10).toInt(), dp(14).toInt(), dp(10).toInt())
-                }
-                val logo = TextView(this@MainActivity).apply {
-                    text = code
-                    textSize = 13f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                    setTextColor(Color.WHITE)
-                    gravity = android.view.Gravity.CENTER
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(Color.parseColor(hex))
-                    }
-                    layoutParams = LinearLayout.LayoutParams(dp(40).toInt(), dp(40).toInt()).apply {
-                        marginEnd = dp(12).toInt()
-                    }
-                }
-                val col = LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                }
-                val title = TextView(this@MainActivity).apply {
-                    text = brand.name
-                    textSize = 15f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                }
-                val sub = TextView(this@MainActivity).apply {
-                    text = "Tap to select AC type • ${brand.protocols.first()}"
-                    textSize = 11f
-                    setTextColor(Color.parseColor("#64748B"))
-                }
-                col.addView(title)
-                col.addView(sub)
-                row.addView(logo)
-                row.addView(col)
-                return row
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16).toInt(), dp(16).toInt(), dp(16).toInt(), dp(14).toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = dp(24)
+                setColor(Color.parseColor(if (dark) "#0B1220" else "#F8FAFC"))
+                setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#24344D" else "#CBD5E1"))
             }
         }
 
-        AlertDialog.Builder(this)
-            .setTitle("Welcome! Which AC are you using?")
-            .setAdapter(adapter) { _, which ->
-                val brand = brands[which]
-                selectedBrandIdx = which
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val titleCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        titleCol.addView(TextView(this).apply {
+            text = when {
+                isAddingNewAc -> "Add New AC"
+                forPairingOnly -> "Select Indian AC Brand"
+                else -> "Welcome! Choose Your AC"
+            }
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
+        })
+        titleCol.addView(TextView(this).apply {
+            text = "${brands.size} Indian brands  •  Tap a brand card"
+            textSize = 11f
+            setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#64748B"))
+        })
+        headerRow.addView(titleCol)
+
+        lateinit var dialog: AlertDialog
+        if (!isFirstSetup) {
+            val btnClose = TextView(this).apply {
+                text = "✕"
+                textSize = 15f
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor(if (dark) "#CBD5E1" else "#334155"))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor(if (dark) "#1A253A" else "#E2E8F0"))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(34).toInt(), dp(34).toInt())
+                setOnClickListener { dialog.dismiss() }
+            }
+            headerRow.addView(btnClose)
+        }
+        container.addView(headerRow)
+
+        val searchBox = EditText(this).apply {
+            hint = "Search brand (e.g. Lloyd, Daikin, Voltas)..."
+            setSingleLine(true)
+            textSize = 13f
+            setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
+            setHintTextColor(Color.parseColor("#64748B"))
+            setPadding(dp(14).toInt(), dp(10).toInt(), dp(14).toInt(), dp(10).toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = dp(14)
+                setColor(Color.parseColor(if (dark) "#131D31" else "#FFFFFF"))
+                setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#2B3B58" else "#CBD5E1"))
+            }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(12).toInt()
+                bottomMargin = dp(12).toInt()
+            }
+        }
+        container.addView(searchBox)
+
+        val scrollView = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(420).toInt())
+            isVerticalScrollBarEnabled = false
+        }
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scrollView.addView(grid)
+        container.addView(scrollView)
+
+        fun onBrandPicked(brand: IndianBrand, origIdx: Int) {
+            feedbackTap()
+            dialog.dismiss()
+            if (forPairingOnly) {
+                selectedBrandIdx = origIdx
                 state.brandName = brand.name
                 state.codebase = brand.protocols.first()
-                showAcTypePickerDialog(isFirstSetup = true)
+                savePrefs(); render(); blinkModelBadge()
+                toast("Selected ${brand.name} — tap Auto-Sweep or Next")
+                return
             }
-            .setCancelable(false)
-            .show()
+            if (isAddingNewAc) {
+                savePrefs()
+                val shortName = brand.name.split(" ").first()
+                rooms.add("$shortName AC")
+                roomIdx = rooms.lastIndex
+                state.tempC = 24; state.mode = "COOL"; state.power = false
+            }
+            selectedBrandIdx = origIdx
+            state.brandName = brand.name
+            state.codebase = brand.protocols.first()
+            showAcTypePickerDialog(isFirstSetup, isAddingNewAc)
+        }
+
+        fun renderGrid(query: String) {
+            grid.removeAllViews()
+            val q = query.trim().lowercase(Locale.US)
+            val filtered = brands.mapIndexed { idx, b -> idx to b }
+                .filter { q.isEmpty() || it.second.name.lowercase(Locale.US).contains(q) }
+
+            var i = 0
+            while (i < filtered.size) {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                        bottomMargin = dp(10).toInt()
+                    }
+                }
+                for (col in 0..1) {
+                    if (i + col < filtered.size) {
+                        val (origIdx, brand) = filtered[i + col]
+                        val (wordmark, hex) = brandLogoMeta(brand.name)
+                        val isSelected = brand.name == state.brandName && !isAddingNewAc
+                        val isAll = brand.name.startsWith("All Indian")
+
+                        val card = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER_HORIZONTAL
+                            setPadding(dp(10).toInt(), dp(12).toInt(), dp(10).toInt(), dp(11).toInt())
+                            background = GradientDrawable().apply {
+                                cornerRadius = dp(16)
+                                setColor(Color.parseColor(if (isSelected) (if (dark) "#2A2108" else "#FEF9C3") else (if (dark) "#131D31" else "#FFFFFF")))
+                                setStroke(dp(if (isSelected) 2 else 1).toInt(), Color.parseColor(if (isSelected) "#FACC15" else (if (dark) "#24344D" else "#CBD5E1")))
+                            }
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                if (col == 0) marginEnd = dp(5).toInt() else marginStart = dp(5).toInt()
+                            }
+                            setOnClickListener { onBrandPicked(brand, origIdx) }
+                        }
+
+                        // Stylized Brand Wordmark Badge
+                        val logoBadge = TextView(this).apply {
+                            text = wordmark
+                            textSize = if (wordmark.length > 5) 11f else 13f
+                            setTypeface(null, Typeface.BOLD)
+                            setTextColor(Color.parseColor(if (isAll) "#0F172A" else "#FFFFFF"))
+                            gravity = Gravity.CENTER
+                            isSingleLine = true
+                            background = GradientDrawable(
+                                GradientDrawable.Orientation.TL_BR,
+                                intArrayOf(Color.parseColor(hex), Color.parseColor(hex))
+                            ).apply {
+                                cornerRadius = dp(12)
+                                setStroke(dp(1).toInt(), Color.parseColor("#33FFFFFF"))
+                            }
+                            layoutParams = LinearLayout.LayoutParams(dp(78).toInt(), dp(38).toInt()).apply {
+                                bottomMargin = dp(8).toInt()
+                            }
+                        }
+
+                        val tvName = TextView(this).apply {
+                            text = brand.name.replace(" (Tata)", "").replace(" (Fujitsu)", "").replace(" (Havells)", "")
+                            textSize = 12.5f
+                            maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            gravity = Gravity.CENTER
+                            setTypeface(null, Typeface.BOLD)
+                            setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
+                        }
+
+                        val tvCodes = TextView(this).apply {
+                            text = if (isSelected) "✓ Selected" else "${brand.protocols.size} IR codes"
+                            textSize = 10f
+                            gravity = Gravity.CENTER
+                            setTextColor(Color.parseColor(if (isSelected) "#FACC15" else "#64748B"))
+                            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                                topMargin = dp(2).toInt()
+                            }
+                        }
+
+                        card.addView(logoBadge)
+                        card.addView(tvName)
+                        card.addView(tvCodes)
+                        row.addView(card)
+                    } else {
+                        row.addView(View(this).apply {
+                            layoutParams = LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(5).toInt() }
+                        })
+                    }
+                }
+                grid.addView(row)
+                i += 2
+            }
+        }
+
+        renderGrid("")
+        searchBox.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                renderGrid(s?.toString() ?: "")
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        dialog = AlertDialog.Builder(this)
+            .setView(container)
+            .setCancelable(!isFirstSetup)
+            .create()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.show()
     }
 
-    private fun showAcTypePickerDialog(isFirstSetup: Boolean) {
+    private fun showAcTypePickerDialog(isFirstSetup: Boolean, isAddingNewAc: Boolean) {
         val profiles = AcProfile.values()
         val adapter = object : BaseAdapter() {
             override fun getCount(): Int = profiles.size
@@ -510,32 +753,17 @@ class MainActivity : AppCompatActivity() {
                 val p = profiles[position]
                 val row = LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(14).toInt(), dp(12).toInt(), dp(14).toInt(), dp(12).toInt())
                 }
                 val icon = TextView(this@MainActivity).apply {
-                    text = acTypeIcon(p)
-                    textSize = 20f
-                    gravity = android.view.Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(dp(40).toInt(), dp(40).toInt()).apply {
-                        marginEnd = dp(12).toInt()
-                    }
+                    text = acTypeIcon(p); textSize = 20f; gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(dp(40).toInt(), dp(40).toInt()).apply { marginEnd = dp(12).toInt() }
                 }
                 val col = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
-                val title = TextView(this@MainActivity).apply {
-                    text = p.displayName
-                    textSize = 15f
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                }
-                val sub = TextView(this@MainActivity).apply {
-                    text = "Modes: ${p.modes.joinToString(", ")}"
-                    textSize = 11f
-                    setTextColor(Color.parseColor("#64748B"))
-                }
-                col.addView(title)
-                col.addView(sub)
-                row.addView(icon)
-                row.addView(col)
+                col.addView(TextView(this@MainActivity).apply { text = p.displayName; textSize = 15f; setTypeface(null, Typeface.BOLD) })
+                col.addView(TextView(this@MainActivity).apply { text = "Modes: ${p.modes.joinToString(", ")}"; textSize = 11f; setTextColor(Color.parseColor("#64748B")) })
+                row.addView(icon); row.addView(col)
                 return row
             }
         }
@@ -550,6 +778,10 @@ class MainActivity : AppCompatActivity() {
                         .edit().putBoolean("has_completed_setup", true).apply()
                 }
                 savePrefs()
+                if (isAddingNewAc) {
+                    showingHomeGrid = false
+                    showRenameRoomDialog(roomIdx)
+                }
                 render()
                 toast("Saved ${state.brandName} • ${state.profile.displayName}")
             }
@@ -557,12 +789,133 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showRoomOptionsDialog(idx: Int) {
+        val options = arrayOf("Open Remote", "Rename AC / Room", "Change Brand / Type", "Delete AC")
+        AlertDialog.Builder(this)
+            .setTitle(rooms[idx])
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> openRoom(idx)
+                    1 -> showRenameRoomDialog(idx)
+                    2 -> {
+                        savePrefs(); roomIdx = idx; loadRoomState(false)
+                        showBrandPickerDialog(isFirstSetup = false, isAddingNewAc = false)
+                    }
+                    3 -> deleteRoom(idx)
+                }
+            }
+            .show()
+    }
+
+    private fun openRoom(idx: Int) {
+        feedbackTap()
+        savePrefs()
+        roomIdx = idx
+        loadRoomState(restoreActiveRoom = false)
+        savePrefs()
+        showingHomeGrid = false
+        showTab(0)
+        render()
+    }
+
+    private fun renderHomeGrid(dark: Boolean) {
+        homeRoomsGrid.removeAllViews()
+        val prefs = getSharedPreferences("lloyd_pro_remote", Context.MODE_PRIVATE)
+
+        var i = 0
+        while (i < rooms.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(12).toInt()
+                }
+            }
+            for (col in 0..1) {
+                val idx = i + col
+                if (idx < rooms.size) {
+                    val acName = rooms[idx]
+                    val bName = if (idx == roomIdx) state.brandName else (prefs.getString("room_${idx}_brandName", "Lloyd (Havells)") ?: "Lloyd (Havells)")
+                    val temp = if (idx == roomIdx) state.tempC else prefs.getInt("room_${idx}_tempC", 24)
+                    val pwr = if (idx == roomIdx) state.power else prefs.getBoolean("room_${idx}_power", false)
+                    val (code, hex) = brandLogoMeta(bName)
+
+                    val card = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(16).toInt(), dp(16).toInt(), dp(16).toInt(), dp(16).toInt())
+                        background = GradientDrawable().apply {
+                            cornerRadius = dp(20)
+                            setColor(Color.parseColor(if (dark) "#1A1D24" else "#FFFFFF"))
+                            setStroke(dp(1).toInt(), Color.parseColor(if (pwr) "#38BDF8" else (if (dark) "#262B36" else "#CBD5E1")))
+                        }
+                        layoutParams = LinearLayout.LayoutParams(0, dp(138).toInt(), 1f).apply {
+                            if (col == 0) marginEnd = dp(6).toInt() else marginStart = dp(6).toInt()
+                        }
+                        setOnClickListener { openRoom(idx) }
+                        setOnLongClickListener { showRoomOptionsDialog(idx); true }
+                    }
+
+                    val topRow = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    val acIcon = ImageView(this).apply {
+                        setImageResource(R.drawable.ic_ac_unit)
+                        layoutParams = LinearLayout.LayoutParams(dp(44).toInt(), dp(28).toInt())
+                    }
+                    val spacer = View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
+                    val badge = TextView(this).apply {
+                        text = code
+                        textSize = 10f
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                        gravity = Gravity.CENTER
+                        background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor(hex)) }
+                        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(24).toInt())
+                        setPadding(dp(8).toInt(), 0, dp(8).toInt(), 0)
+                        background = GradientDrawable().apply { cornerRadius = dp(12); setColor(Color.parseColor(hex)) }
+                    }
+                    topRow.addView(acIcon); topRow.addView(spacer); topRow.addView(badge)
+
+                    val midSpacer = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, 0, 1f) }
+
+                    val tvStatus = TextView(this).apply {
+                        text = if (pwr) "● ON • ${formatTemp(temp)}" else "OFF • ${formatTemp(temp)}"
+                        textSize = 11f
+                        setTextColor(Color.parseColor(if (pwr) "#38BDF8" else "#64748B"))
+                    }
+                    val tvName = TextView(this).apply {
+                        text = acName
+                        textSize = 15f
+                        maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
+                    }
+
+                    card.addView(topRow)
+                    card.addView(midSpacer)
+                    card.addView(tvStatus)
+                    card.addView(tvName)
+                    row.addView(card)
+                } else {
+                    row.addView(View(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, dp(138).toInt(), 1f).apply {
+                            marginStart = dp(6).toInt()
+                        }
+                    })
+                }
+            }
+            homeRoomsGrid.addView(row)
+            i += 2
+        }
+    }
+
     private fun renderSavedAcsList(dark: Boolean) {
         val host = findViewById<LinearLayout>(R.id.savedAcsContainer) ?: return
         host.removeAllViews()
         val prefs = getSharedPreferences("lloyd_pro_remote", Context.MODE_PRIVATE)
 
-        for (i in 0..2) {
+        for (i in rooms.indices) {
             val isActive = (i == roomIdx)
             val acName = rooms[i]
             val bName = if (isActive) state.brandName else (prefs.getString("room_${i}_brandName", "Lloyd (Havells)") ?: "Lloyd (Havells)")
@@ -574,7 +927,7 @@ class MainActivity : AppCompatActivity() {
 
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12).toInt(), dp(10).toInt(), dp(10).toInt(), dp(10).toInt())
                 background = GradientDrawable().apply {
                     cornerRadius = dp(14)
@@ -584,69 +937,39 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                     bottomMargin = dp(8).toInt()
                 }
-                setOnClickListener {
-                    if (roomIdx != i) {
-                        feedbackTap()
-                        savePrefs()
-                        roomIdx = i
-                        loadRoomState(restoreActiveRoom = false)
-                        savePrefs()
-                        render()
-                        toast("Switched to $acName")
-                    }
-                }
+                setOnClickListener { openRoom(i) }
+                setOnLongClickListener { showRoomOptionsDialog(i); true }
             }
 
             val logo = TextView(this).apply {
-                text = code
-                textSize = 12f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                gravity = android.view.Gravity.CENTER
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor(hex))
-                }
-                layoutParams = LinearLayout.LayoutParams(dp(36).toInt(), dp(36).toInt()).apply {
-                    marginEnd = dp(10).toInt()
-                }
+                text = code; textSize = 9.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER; isSingleLine = true
+                background = GradientDrawable().apply { cornerRadius = dp(10); setColor(Color.parseColor(hex)) }
+                layoutParams = LinearLayout.LayoutParams(dp(56).toInt(), dp(32).toInt()).apply { marginEnd = dp(10).toInt() }
             }
 
             val infoCol = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val tvTitle = TextView(this).apply {
+            infoCol.addView(TextView(this).apply {
                 text = if (isActive) "$acName  •  ✓ Active" else acName
-                textSize = 14f
-                setTypeface(null, android.graphics.Typeface.BOLD)
+                textSize = 14f; setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
-            }
-            val tvSub = TextView(this).apply {
-                text = "${acTypeIcon(prof)} $bName • ${prof.displayName} • ${formatTemp(temp)} ${if (pwr) "ON" else "OFF"}"
-                textSize = 11f
-                setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#475569"))
-            }
-            infoCol.addView(tvTitle)
-            infoCol.addView(tvSub)
+            })
+            infoCol.addView(TextView(this).apply {
+                text = "${acTypeIcon(prof)} $bName • ${formatTemp(temp)} ${if (pwr) "ON" else "OFF"}"
+                textSize = 11f; setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#475569"))
+            })
 
             val btnRename = Button(this).apply {
-                text = "✏️"
-                textSize = 13f
-                backgroundTintList = null
+                text = "✏️"; textSize = 13f; backgroundTintList = null
                 background = make3DKey(if (dark) "#1A253A" else "#F1F5F9", if (dark) "#0F172A" else "#E2E8F0", if (dark) "#2B3B58" else "#CBD5E1", 10)
-                setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
                 layoutParams = LinearLayout.LayoutParams(dp(40).toInt(), dp(36).toInt())
                 setPadding(0, 0, 0, 0)
-                setOnClickListener {
-                    feedbackTap()
-                    showRenameRoomDialog(i)
-                }
+                setOnClickListener { feedbackTap(); showRenameRoomDialog(i) }
             }
 
-            card.addView(logo)
-            card.addView(infoCol)
-            card.addView(btnRename)
+            card.addView(logo); card.addView(infoCol); card.addView(btnRename)
             host.addView(card)
         }
     }
@@ -655,15 +978,19 @@ class MainActivity : AppCompatActivity() {
         val input = EditText(this).apply {
             setText(rooms[idx])
             setSelection(text.length)
-            hint = "Enter room name"
+            hint = "Enter room / AC name"
+            setPadding(dp(20).toInt(), dp(14).toInt(), dp(20).toInt(), dp(14).toInt())
         }
         AlertDialog.Builder(this)
-            .setTitle("Customize Room ${idx + 1}")
+            .setTitle("Rename AC / Room")
             .setView(input)
             .setPositiveButton("Save") { _, _ ->
-                val newName = input.text.toString().trim()
-                if (newName.isNotEmpty()) {
-                    rooms[idx] = newName; savePrefs(); render(); toast("Renamed to $newName")
+                val clean = input.text.toString().trim()
+                if (clean.isNotEmpty()) {
+                    rooms[idx] = clean
+                    savePrefs()
+                    render()
+                    toast("Renamed to $clean")
                 }
             }
             .setNegativeButton("Cancel", null)
@@ -671,13 +998,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindTabs() {
-        findViewById<Button>(R.id.tabRemote).setOnClickListener { showTab(0) }
-        findViewById<Button>(R.id.tabPresets).setOnClickListener { showTab(1) }
-        findViewById<Button>(R.id.tabDiag).setOnClickListener { showTab(2) }
+        findViewById<Button>(R.id.tabRemote).setOnClickListener { feedbackTap(); showTab(0) }
+        findViewById<Button>(R.id.tabPresets).setOnClickListener { feedbackTap(); showTab(1) }
+        findViewById<Button>(R.id.tabDiag).setOnClickListener { feedbackTap(); showTab(2) }
     }
 
     private fun showTab(index: Int) {
-        feedbackTap()
         activeTab = index
         viewRemote.visibility = if (index == 0) View.VISIBLE else View.GONE
         viewPresets.visibility = if (index == 1) View.VISIBLE else View.GONE
@@ -689,24 +1015,24 @@ class MainActivity : AppCompatActivity() {
         sleepTimer?.cancel()
         if (minutes <= 0) {
             tvAutoOffLabel.text = "AUTO-OFF COUNTDOWN (SLEEP GUARD)"
-            toast("Auto-Off cleared")
+            toast("Auto-off timer cleared")
             return
         }
         sleepTimer = object : CountDownTimer(minutes * 60_000L, 1000L) {
             override fun onTick(ms: Long) {
-                val m = ms / 60_000
-                val s = (ms % 60_000) / 1000
-                tvAutoOffLabel.text = "AUTO-OFF IN ${m}m ${s}s"
+                val m = ms / 60_000L
+                val s = (ms % 60_000L) / 1000L
+                tvAutoOffLabel.text = "AUTO-OFF IN %02d:%02d".format(m, s)
             }
             override fun onFinish() {
-                tvAutoOffLabel.text = "AUTO-OFF COMPLETE"
+                tvAutoOffLabel.text = "AUTO-OFF COUNTDOWN (SLEEP GUARD)"
                 if (state.power) {
                     state.power = false
-                    transmit("Auto-Off Sleep Guard")
+                    transmit("Sleep Guard Auto-Off")
                 }
             }
         }.start()
-        toast("AC will auto-turn OFF in $minutes min")
+        toast("AC will turn OFF automatically in $minutes min")
     }
 
     private fun bindPresets() {
@@ -735,77 +1061,49 @@ class MainActivity : AppCompatActivity() {
             state.power = true; state.mode = "DRY"; state.tempC = 25; state.fan = "LOW"; state.turbo = false
             transmit("Preset: Monsoon Dry")
         }
-        findViewById<Button>(R.id.btnCurve8h).setOnClickListener {
-            feedbackTap(); startSleepCurve(isEightHour = true)
-        }
-        findViewById<Button>(R.id.btnCurve4h).setOnClickListener {
-            feedbackTap(); startSleepCurve(isEightHour = false)
-        }
-        findViewById<Button>(R.id.btnCurveStop).setOnClickListener {
-            feedbackTap(); stopSleepCurve(); toast("Sleep curve stopped")
-        }
+
+        findViewById<Button>(R.id.btnCurve8h).setOnClickListener { feedbackTap(); startSleepCurve(true) }
+        findViewById<Button>(R.id.btnCurve4h).setOnClickListener { feedbackTap(); startSleepCurve(false) }
+        findViewById<Button>(R.id.btnCurveStop).setOnClickListener { feedbackTap(); stopSleepCurve(); toast("Sleep curve stopped") }
 
         findViewById<Button>(R.id.btnSelectBrand).setOnClickListener {
-            feedbackTap()
-            stopSweep()
-            val names = LloydIrEncoder.indianBrands.map { it.name }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle("Select Indian AC Brand")
-                .setItems(names) { _, which ->
-                    selectedBrandIdx = which
-                    val brand = LloydIrEncoder.indianBrands[which]
-                    state.brandName = brand.name
-                    state.codebase = brand.protocols.first()
-                    savePrefs()
-                    render()
-                    blinkModelBadge()
-                    toast("Selected ${brand.name} — tap Auto-Sweep or Next")
-                }
-                .show()
+            feedbackTap(); stopSweep()
+            showBrandPickerDialog(isFirstSetup = false, isAddingNewAc = false, forPairingOnly = true)
         }
         findViewById<Button>(R.id.btnAutoSweep).setOnClickListener {
             feedbackTap()
             if (isSweeping) stopSweep() else startSweep()
         }
         findViewById<Button>(R.id.btnPrevProtocol).setOnClickListener {
-            feedbackTap()
-            stopSweep()
+            feedbackTap(); stopSweep()
             val list = activeBrandProtocols()
             val cur = list.indexOf(state.codebase).let { if (it < 0) 0 else it }
             val prev = (cur - 1 + list.size) % list.size
             testProtocolStep(list[prev], prev + 1, list.size)
         }
         findViewById<Button>(R.id.btnNextProtocol).setOnClickListener {
-            feedbackTap()
-            stopSweep()
+            feedbackTap(); stopSweep()
             val list = activeBrandProtocols()
             val cur = list.indexOf(state.codebase).let { if (it < 0) 0 else it }
             val next = (cur + 1) % list.size
             testProtocolStep(list[next], next + 1, list.size)
         }
         findViewById<Button>(R.id.btnLockPairedCode).setOnClickListener {
-            feedbackTap()
-            stopSweep()
-            savePrefs()
+            feedbackTap(); stopSweep(); savePrefs()
             toast("Saved ${state.codebase} for ${rooms[roomIdx]}!")
             showTab(0)
         }
     }
 
-    private fun activeBrandProtocols(): List<String> {
-        val brand = LloydIrEncoder.indianBrands.getOrNull(selectedBrandIdx)
-        return brand?.protocols ?: LloydIrEncoder.allCodebases
-    }
+    private fun activeBrandProtocols(): List<String> =
+        LloydIrEncoder.indianBrands.getOrNull(selectedBrandIdx)?.protocols ?: LloydIrEncoder.allCodebases
 
     private fun blinkModelBadge() {
         val badge = findViewById<TextView>(R.id.tvSweepBadge) ?: return
         badge.clearAnimation()
-        val anim = AlphaAnimation(1.0f, 0.15f).apply {
-            duration = 260
-            repeatMode = Animation.REVERSE
-            repeatCount = 3
-        }
-        badge.startAnimation(anim)
+        badge.startAnimation(AlphaAnimation(1.0f, 0.15f).apply {
+            duration = 260; repeatMode = Animation.REVERSE; repeatCount = 3
+        })
     }
 
     private fun testProtocolStep(code: String, stepNum: Int, total: Int) {
@@ -854,33 +1152,19 @@ class MainActivity : AppCompatActivity() {
         stopSleepCurve()
         val tv = findViewById<TextView>(R.id.tvCurveStatus)
         val steps = if (isEightHour) {
-            listOf(
-                Triple(0L, 22, "COOL"),
-                Triple(60 * 60_000L, 24, "COOL"),
-                Triple(3 * 60 * 60_000L, 26, "SILENT"),
-                Triple(7 * 60 * 60_000L, 0, "OFF")
-            )
+            listOf(Triple(0L, 22, "COOL"), Triple(60 * 60_000L, 24, "COOL"), Triple(3 * 60 * 60_000L, 26, "SILENT"), Triple(7 * 60 * 60_000L, 0, "OFF"))
         } else {
-            listOf(
-                Triple(0L, 23, "COOL"),
-                Triple(2 * 60 * 60_000L, 25, "ECO"),
-                Triple(4 * 60 * 60_000L, 0, "OFF")
-            )
+            listOf(Triple(0L, 23, "COOL"), Triple(2 * 60 * 60_000L, 25, "ECO"), Triple(4 * 60 * 60_000L, 0, "OFF"))
         }
         for ((delayMs, temp, label) in steps) {
             val r = Runnable {
                 if (label == "OFF") {
-                    state.power = false
-                    transmit("Sleep Curve: Auto-Off")
-                    tv.text = "Curve completed • AC turned OFF"
+                    state.power = false; transmit("Sleep Curve: Auto-Off"); tv.text = "Curve completed • AC turned OFF"
                 } else {
-                    state.power = true
-                    state.mode = "COOL"
-                    state.tempC = temp
-                    state.silent = (label == "SILENT")
-                    state.eco = (label == "ECO")
+                    state.power = true; state.mode = "COOL"; state.tempC = temp
+                    state.silent = (label == "SILENT"); state.eco = (label == "ECO")
                     transmit("Sleep Curve: ${temp}°C $label")
-                    tv.text = if (isEightHour) "8h Curve Active • Now ${temp}°C (Keep phone aimed at AC)" else "4h Curve Active • Now ${temp}°C (Keep phone aimed at AC)"
+                    tv.text = if (isEightHour) "8h Curve Active • Now ${temp}°C" else "4h Curve Active • Now ${temp}°C"
                 }
             }
             curveRunnables.add(r)
@@ -901,184 +1185,209 @@ class MainActivity : AppCompatActivity() {
         if (state.mode == "FAN" || state.eco) state.mode = "COOL"
         state.eco = false
         state.tempC = t
-        state.lastTempC = t
-        transmit("Quick Temp ${t}°C")
+        transmit("Quick ${formatTemp(t)}")
     }
 
     private fun bindButtons() {
-        findViewById<Button>(R.id.chip18).setOnClickListener { setQuickTemp(18) }
-        findViewById<Button>(R.id.chip22).setOnClickListener { setQuickTemp(22) }
-        findViewById<Button>(R.id.chip24).setOnClickListener { setQuickTemp(24) }
-        findViewById<Button>(R.id.chip26).setOnClickListener { setQuickTemp(26) }
+        findViewById<Button>(R.id.btnQuick18).setOnClickListener { setQuickTemp(18) }
+        findViewById<Button>(R.id.btnQuick22).setOnClickListener { setQuickTemp(22) }
+        findViewById<Button>(R.id.btnQuick24).setOnClickListener { setQuickTemp(24) }
+        findViewById<Button>(R.id.btnQuick26).setOnClickListener { setQuickTemp(26) }
 
         findViewById<Button>(R.id.btnSwitchProfile).setOnClickListener {
-            val all = AcProfile.values()
-            state.profile = all[(all.indexOf(state.profile) + 1) % all.size]
-            state.codebase = state.profile.defaultCodebase
-            if (state.mode !in state.profile.modes) state.mode = "COOL"
-            transmit("Model: ${state.profile.displayName}")
+            feedbackTap()
+            val names = AcProfile.values().map { it.displayName }.toTypedArray()
+            AlertDialog.Builder(this).setTitle("Select AC Type").setItems(names) { _, idx ->
+                state.profile = AcProfile.values()[idx]
+                if (!state.profile.modes.contains(state.mode)) state.mode = "COOL"
+                savePrefs(); render(); toast("Switched to ${state.profile.displayName}")
+            }.show()
         }
+
         findViewById<Button>(R.id.btnCycleCodebase).setOnClickListener {
+            feedbackTap()
             val next = (codebases.indexOf(state.codebase) + 1) % codebases.size
             state.codebase = codebases[next]
-            transmit("IR Protocol: ${state.codebase}")
+            savePrefs(); render()
+            toast("IR Protocol: ${state.codebase}")
         }
-        findViewById<Button>(R.id.btnPower).setOnClickListener {
+
+        btnPower.setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
             if (!state.power) {
-                state.power = true
-                if (state.bee24Rule && state.mode in listOf("COOL", "DRY", "Ai/AUTO", "AUTO") && state.lastTempC < 24) {
+                state.power = true; state.iceClean = false
+                if (state.bee24Rule && state.lastTempC in 16..23 && state.mode in listOf("COOL", "DRY", "Ai/AUTO", "AUTO")) {
                     state.tempC = 24
-                }
+                    toast("Power ON (BEE 24°C reset)")
+                } else state.tempC = state.lastTempC
             } else {
-                state.lastTempC = state.tempC; state.power = false; state.iceClean = false
+                state.lastTempC = state.tempC; state.power = false
             }
             transmit(if (state.power) "Power ON" else "Power OFF")
         }
+
         findViewById<Button>(R.id.btnTempUp).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            if (state.mode in listOf("FAN", "Ai/AUTO", "AUTO") || state.eco) return@setOnClickListener toast("Temp locked in ${if (state.eco) "ECO" else state.mode}")
-            val maxT = if (state.humidityMode) 26 else 30
-            if (state.tempC < maxT) state.tempC++
-            state.lastTempC = state.tempC
-            transmit("Temp + (${state.tempC}°C)")
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
+            if (state.mode == "FAN" || state.eco) return@setOnClickListener toast("Locked in ${if (state.eco) "ECO" else "FAN"} mode")
+            state.tempC = (state.tempC + 1).coerceAtMost(30)
+            transmit("Temp + (${formatTemp(state.tempC)})")
         }
+
         findViewById<Button>(R.id.btnTempDown).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            if (state.mode in listOf("FAN", "Ai/AUTO", "AUTO") || state.eco) return@setOnClickListener toast("Temp locked in ${if (state.eco) "ECO" else state.mode}")
-            val minT = if (state.humidityMode) 22 else 16
-            if (state.tempC > minT) state.tempC--
-            state.lastTempC = state.tempC
-            transmit("Temp - (${state.tempC}°C)")
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
+            if (state.mode == "FAN" || state.eco) return@setOnClickListener toast("Locked in ${if (state.eco) "ECO" else "FAN"} mode")
+            state.tempC = (state.tempC - 1).coerceAtLeast(16)
+            transmit("Temp - (${formatTemp(state.tempC)})")
         }
+
         findViewById<Button>(R.id.btnMode).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            val modes = state.profile.modes
-            state.mode = modes[(modes.indexOf(state.mode) + 1) % modes.size]
-            state.humidityMode = false
-            transmit("Mode: ${state.mode}")
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
+            val list = state.profile.modes
+            state.mode = list[(list.indexOf(state.mode) + 1) % list.size]
+            state.turbo = false; state.eco = false; state.dg = false; state.iceClean = false
+            transmit("Mode -> ${state.mode}")
         }
+
         findViewById<Button>(R.id.btnFan).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.fan = fanLevels[(fanLevels.indexOf(state.fan) + 1) % fanLevels.size]
             state.turbo = false; state.silent = state.fan == "SILENT"
-            transmit("Fan: ${state.fan}")
+            transmit("Fan -> ${state.fan}")
         }
+
         findViewById<Button>(R.id.btnVSwing).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.vSwing = vSwings[(vSwings.indexOf(state.vSwing) + 1) % vSwings.size]
-            transmit("V-Swing: ${state.vSwing}")
+            transmit("V-Swing -> ${state.vSwing}")
         }
+
         findViewById<Button>(R.id.btnHSwing).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            if (!state.profile.supportsHSwing) return@setOnClickListener toast("Not supported on ${state.profile.displayName}")
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.hSwing = hSwings[(hSwings.indexOf(state.hSwing) + 1) % hSwings.size]
-            transmit("H-Swing: ${state.hSwing}")
+            transmit("H-Swing -> ${state.hSwing}")
         }
+
         findViewById<Button>(R.id.btn6in1).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            if (!state.profile.supportsSixInOne) return@setOnClickListener toast("Not supported on ${state.profile.displayName}")
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.sixInOneIdx = (state.sixInOneIdx + 1) % sixInOneLabels.size
-            state.eco = false; state.turbo = state.sixInOneIdx == 5
-            transmit("6-in-1: ${sixInOneLabels[state.sixInOneIdx]}")
+            if (state.sixInOneIdx > 0) { state.turbo = false; state.eco = false; state.dg = false }
+            transmit("6-in-1 -> ${sixInOneLabels[state.sixInOneIdx]}")
         }
+
         findViewById<Button>(R.id.btnTurbo).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.turbo = !state.turbo
-            if (state.turbo) { state.eco = false; state.silent = false; state.dg = false; state.fan = "HIGH"; state.mode = "COOL" }
-            transmit(if (state.turbo) "Turbo ON" else "Turbo OFF")
+            if (state.turbo) { state.mode = "COOL"; state.eco = false; state.silent = false; state.dg = false; state.sixInOneIdx = 0; state.fan = "HIGH" }
+            transmit("Turbo -> ${if (state.turbo) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnEco).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.eco = !state.eco
-            if (state.eco) { state.turbo = false; state.sixInOneIdx = 0; state.tempC = 24 }
-            transmit(if (state.eco) "Eco ON" else "Eco OFF")
+            if (state.eco) { state.mode = "COOL"; state.tempC = 24; state.turbo = false; state.dg = false }
+            transmit("Eco -> ${if (state.eco) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnSleep).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.sleep = !state.sleep
-            transmit(if (state.sleep) "Sleep ON" else "Sleep OFF")
+            transmit("Sleep -> ${if (state.sleep) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnSilent).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            state.silent = !state.silent
-            if (state.silent) { state.turbo = false; state.fan = "SILENT" } else state.fan = "AUTO"
-            transmit(if (state.silent) "Silent ON" else "Silent OFF")
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
+            state.silent = !state.silent; state.fan = if (state.silent) "SILENT" else "AUTO"; state.turbo = false
+            transmit("Silent -> ${if (state.silent) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnDg).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            if (!state.profile.supportsDg) return@setOnClickListener toast("DG Mode not supported on this model")
-            state.dg = !state.dg; if (state.dg) state.turbo = false
-            transmit(if (state.dg) "DG Mode ON" else "DG Mode OFF")
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
+            state.dg = !state.dg
+            if (state.dg) { state.turbo = false; state.eco = false; state.sixInOneIdx = 0 }
+            transmit("DG Mode -> ${if (state.dg) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnIceClean).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
-            if (!state.profile.supportsIceClean) return@setOnClickListener toast("Ice Clean not supported on this model")
-            state.iceClean = !state.iceClean
-            transmit(if (state.iceClean) "Ice Clean ON" else "Ice Clean OFF")
+            if (!checkUnlocked()) return@setOnClickListener
+            state.power = true; state.iceClean = !state.iceClean
+            transmit("Ice Clean -> ${if (state.iceClean) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnHumidity).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.humidityMode = !state.humidityMode
-            if (state.humidityMode) state.tempC = state.tempC.coerceIn(22, 26)
-            transmit(if (state.humidityMode) "Humidity ON" else "Humidity OFF")
+            transmit("Humidity -> ${if (state.humidityMode) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnIaq).setOnClickListener {
-            if (!checkUnlocked() || !checkPower()) return@setOnClickListener
+            if (!checkPower() || !checkUnlocked()) return@setOnClickListener
             state.puroAir = !state.puroAir
-            transmit(if (state.puroAir) "PuroAir ON" else "PuroAir OFF")
+            transmit("IAQ / PuroAir -> ${if (state.puroAir) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnMyMode).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.power = true; state.mode = savedMyMode.first; state.tempC = savedMyMode.second; state.fan = savedMyMode.third
-            transmit("Recall My Mode")
+            state.power = true; state.mode = savedMyMode.first; state.tempC = savedMyMode.second
+            transmit("My Mode (${savedMyMode.first} ${formatTemp(savedMyMode.second)})")
         }
+
         findViewById<Button>(R.id.btnSaveMyMode).setOnClickListener {
-            if (!checkUnlocked()) return@setOnClickListener
-            feedbackTap(); savedMyMode = Triple(state.mode, state.tempC, state.fan); render()
-            toast("Saved ${state.mode} ${formatTemp(state.tempC)} to My Mode")
+            feedbackTap(); savedMyMode = Pair(state.mode, state.tempC); render()
+            toast("Saved My Mode: ${savedMyMode.first} ${formatTemp(savedMyMode.second)}")
         }
+
         findViewById<Button>(R.id.btnTimerOn).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.timerOnHours = (state.timerOnHours + 1) % 13; transmit("Timer ON: ${state.timerOnHours}h")
+            state.timerOnHours = (state.timerOnHours + 1) % 13
+            transmit("Timer ON -> ${state.timerOnHours}h")
         }
+
         findViewById<Button>(R.id.btnTimerOff).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.timerOffHours = (state.timerOffHours + 1) % 13; transmit("Timer OFF: ${state.timerOffHours}h")
+            state.timerOffHours = (state.timerOffHours + 1) % 13
+            transmit("Timer OFF -> ${state.timerOffHours}h")
         }
+
         findViewById<Button>(R.id.btnDisplay).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.displayOn = !state.displayOn; transmit(if (state.displayOn) "Display ON" else "Display OFF")
+            state.displayOn = !state.displayOn
+            transmit("Display -> ${if (state.displayOn) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnWifi).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            state.wifiOn = !state.wifiOn; transmit(if (state.wifiOn) "WiFi ON" else "WiFi OFF")
+            state.wifiOn = !state.wifiOn
+            transmit("WiFi -> ${if (state.wifiOn) "ON" else "OFF"}")
         }
+
         findViewById<Button>(R.id.btnFilter).setOnClickListener {
             if (!checkUnlocked()) return@setOnClickListener
-            transmit("Filter Clean Reset"); toast("Filter reminder reset")
+            transmit("Filter Reset")
         }
+
         findViewById<Button>(R.id.btnLock).setOnClickListener {
-            feedbackTap(); state.childLock = !state.childLock; render()
-            toast(if (state.childLock) "Child Lock ON" else "Child Lock Unlocked")
+            feedbackTap(); state.childLock = !state.childLock; savePrefs(); render()
+            toast(if (state.childLock) "Child Lock ON" else "Child Lock OFF")
         }
+
         findViewById<Button>(R.id.btnReset).setOnClickListener {
-            if (!checkUnlocked()) return@setOnClickListener
-            state.power = true; state.mode = "COOL"; state.tempC = 24; state.fan = "AUTO"
+            feedbackTap()
+            state.power = false; state.mode = "COOL"; state.tempC = 24; state.fan = "AUTO"
             state.vSwing = "P3"; state.hSwing = "CTR"; state.sixInOneIdx = 0
             state.turbo = false; state.eco = false; state.sleep = false; state.silent = false
-            state.dg = false; state.iceClean = false; state.puroAir = false
-            transmit("Factory Reset (24°C COOL)")
+            state.dg = false; state.iceClean = false; state.puroAir = false; state.humidityMode = false
+            state.childLock = false; state.displayOn = true; state.timerOnHours = 0; state.timerOffHours = 0
+            transmit("Reset")
         }
     }
 
     private fun checkUnlocked(): Boolean {
-        if (state.childLock) { toast("Child Lock ON — tap LOCK to unlock"); return false }
+        if (state.childLock) { toast("Child Lock active — tap LOCK to unlock"); return false }
         return true
     }
 
     private fun checkPower(): Boolean {
-        if (!state.power) { toast("Turn Power ON first"); return false }
+        if (!state.power) { toast("Press POWER to turn AC on"); return false }
         return true
     }
 
@@ -1088,13 +1397,12 @@ class MainActivity : AppCompatActivity() {
         feedbackTap()
         val bytes = LloydIrEncoder.buildBytes(state)
         val pattern = LloydIrEncoder.toPulsePattern(bytes, state.codebase)
-        if (hasIrBlaster) {
-            runCatching { irManager?.transmit(LloydIrEncoder.CARRIER_FREQUENCY_HZ, pattern) }
-                .onFailure { toast("IR error: ${it.message}") }
-        }
-        tvIrLedDot.setTextColor(Color.parseColor("#EF4444"))
-        handler.postDelayed({ tvIrLedDot.setTextColor(Color.parseColor("#475569")) }, 280)
-        tvHexFrame.text = "Action: $action\nProtocol: ${state.codebase} @ 38kHz (${pattern.size} pulses)\nHex: ${LloydIrEncoder.formatHex(bytes)}"
+        if (hasIrBlaster) runCatching { irManager?.transmit(LloydIrEncoder.CARRIER_FREQUENCY_HZ, pattern) }
+        tvHexFrame.text = "Action: $action\nProtocol: ${state.codebase} (38 kHz)\nFrame (${bytes.size}B): ${LloydIrEncoder.formatHex(bytes)}\nPulses: ${pattern.size} timings"
+        tvIrLedDot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#EF4444")) }
+        tvIrLedDot.postDelayed({
+            tvIrLedDot.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (state.power) Color.parseColor("#10B981") else Color.parseColor("#475569")) }
+        }, 200)
         savePrefs()
         render()
     }
@@ -1103,37 +1411,44 @@ class MainActivity : AppCompatActivity() {
         val dark = isDarkMode
         rootContainer.setBackgroundColor(Color.parseColor(if (dark) "#060B14" else "#E2E8F0"))
 
+        homeGridScreen.visibility = if (showingHomeGrid) View.VISIBLE else View.GONE
+        remoteScreen.visibility = if (showingHomeGrid) View.GONE else View.VISIBLE
+
+        val topFill1 = if (dark) "#1A253A" else "#FFFFFF"
+        val topFill2 = if (dark) "#0F172A" else "#F1F5F9"
+        val topStroke = if (dark) "#2B3B58" else "#CBD5E1"
+        val topText = if (dark) "#F8FAFC" else "#0F172A"
+
+        // Home Grid styling
+        findViewById<TextView>(R.id.tvHomeTitle).setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
+        findViewById<TextView>(R.id.tvHomeSubtitle).setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#475569"))
+        findViewById<TextView>(R.id.tvHomeFooter).setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#475569"))
+        findViewById<Button>(R.id.btnHomeTheme).text = if (dark) "☀️" else "🌙"
+        styleKey(R.id.btnHomeTheme, topFill1, topFill2, topStroke, topText, 12)
+        styleKey(R.id.btnAddAcTop, "#0EA5E9", "#0284C7", "#38BDF8", "#FFFFFF", 14)
+        renderHomeGrid(dark)
+
+        // Remote header
         findViewById<Button>(R.id.btnThemeToggle).text = if (dark) "☀️" else "🌙"
         findViewById<Button>(R.id.btnUnitToggle).text = if (unitFahrenheit) "°F" else "°C"
-        findViewById<Button>(R.id.btnSoundToggle).text = if (soundEnabled) "🔊" else "🔇"
+        btnSoundToggle.setImageResource(if (soundEnabled) R.drawable.ic_sound_on else R.drawable.ic_sound_off)
+        btnSoundToggle.background = make3DKey(topFill1, topFill2, topStroke, 10)
+        btnSoundToggle.setColorFilter(if (soundEnabled) Color.parseColor(if (dark) "#F8FAFC" else "#0F172A") else Color.parseColor("#64748B"))
 
-        tvProfile.text = "${rooms[roomIdx]} • ${state.profile.displayName}"
+        tvProfile.text = "${rooms.getOrElse(roomIdx) { "AC" }} • ${state.brandName.split(" ").first()}"
         tvProfile.setTextColor(Color.parseColor(if (dark) "#F8FAFC" else "#0F172A"))
         tvIrStatus.setTextColor(Color.parseColor(if (dark) "#38BDF8" else "#0284C7"))
 
         findViewById<Button>(R.id.btnSwitchProfile).text = "${state.profile.displayName.split(" ").take(2).joinToString(" ")} ▾"
         findViewById<Button>(R.id.btnCycleCodebase).text = state.codebase
 
-        val topFill1 = if (dark) "#1A253A" else "#FFFFFF"
-        val topFill2 = if (dark) "#0F172A" else "#F1F5F9"
-        val topStroke = if (dark) "#2B3B58" else "#CBD5E1"
-        val topText = if (dark) "#F8FAFC" else "#0F172A"
+        styleKey(R.id.btnBackToRooms, topFill1, topFill2, "#38BDF8", "#38BDF8", 10)
         styleKey(R.id.btnThemeToggle, topFill1, topFill2, topStroke, topText, 10)
         styleKey(R.id.btnUnitToggle, topFill1, topFill2, topStroke, topText, 10)
-        styleKey(R.id.btnSoundToggle, topFill1, topFill2, topStroke, topText, 10)
         styleKey(R.id.btnRenameRoom, topFill1, topFill2, topStroke, topText, 10)
         styleKey(R.id.btnSwitchProfile, topFill1, topFill2, topStroke, topText, 10)
         styleKey(R.id.btnCycleCodebase, if (dark) "#0C2D48" else "#0284C7", if (dark) "#081C2E" else "#0369A1", "#38BDF8", "#FFFFFF", 10)
-
-        listOf(R.id.btnRoom1, R.id.btnRoom2, R.id.btnRoom3).forEachIndexed { idx, id ->
-            val btn = findViewById<Button>(id)
-            btn.text = rooms[idx]
-            if (idx == roomIdx) {
-                styleKey(id, if (dark) "#0C2D48" else "#0284C7", if (dark) "#081C2E" else "#0369A1", "#38BDF8", "#FFFFFF", 10)
-            } else {
-                styleKey(id, topFill1, topFill2, topStroke, topText, 10)
-            }
-        }
+        styleKey(R.id.btnAddAcInTab, "#0EA5E9", "#0284C7", "#38BDF8", "#FFFFFF", 8)
 
         tabContainer.background = GradientDrawable().apply {
             cornerRadius = dp(12); setColor(Color.parseColor(if (dark) "#0F172A" else "#CBD5E1"))
@@ -1154,12 +1469,12 @@ class MainActivity : AppCompatActivity() {
             if (dark) intArrayOf(Color.parseColor("#111B2E"), Color.parseColor("#0A101D"))
             else intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#E2E8F0"))
         ).apply {
-            cornerRadius = dp(26); setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#24344D" else "#CBD5E1"))
+            cornerRadius = dp(24); setStroke(dp(1).toInt(), Color.parseColor(if (dark) "#24344D" else "#CBD5E1"))
         }
-        tvBrandLabel.setTextColor(Color.parseColor(if (dark) "#64748B" else "#475569"))
+        tvBrandLabel.text = state.brandName.split(" ").first().uppercase(Locale.US)
+        tvBrandLabel.setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#475569"))
         findViewById<TextView>(R.id.tvSignatureFooter)?.setTextColor(Color.parseColor(if (dark) "#94A3B8" else "#475569"))
 
-        // Comfort Zone Indicator
         tvComfortBadge.text = when {
             !state.power -> "STANDBY"
             state.tempC in 24..26 -> "★ OPTIMAL SAVING"
@@ -1173,93 +1488,77 @@ class MainActivity : AppCompatActivity() {
             else -> "#38BDF8"
         }))
 
-        // LCD Card + Thermal Arc
         val arcAccent = when {
             !state.power -> Color.parseColor("#64748B")
             state.mode == "HEAT" -> Color.parseColor("#F97316")
             state.eco -> Color.parseColor("#10B981")
+            state.turbo -> Color.parseColor("#EF4444")
             else -> Color.parseColor("#38BDF8")
         }
-        thermalArcView.progress = (state.tempC - 16) / 14f
+        lcdCard.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            if (dark) intArrayOf(Color.parseColor("#071324"), Color.parseColor("#030A14"))
+            else intArrayOf(Color.parseColor("#E6F2F8"), Color.parseColor("#D4E7F1"))
+        ).apply {
+            cornerRadius = dp(18)
+            setStroke(dp(2).toInt(), if (state.power) arcAccent else Color.parseColor(if (dark) "#1E293B" else "#94A3B8"))
+        }
+
         thermalArcView.active = state.power
-        thermalArcView.dark = dark
+        thermalArcView.tempC = state.tempC
         thermalArcView.accentColor = arcAccent
+        thermalArcView.trackColor = Color.parseColor(if (dark) "#1E293B" else "#CBD5E1")
         thermalArcView.invalidate()
 
-        if (dark) {
-            val (c1, c2, border) = when {
-                !state.power -> Triple("#0B1322", "#070C16", "#1E293B")
-                state.mode == "HEAT" -> Triple("#2E1711", "#160B0A", "#EA580C")
-                state.eco -> Triple("#0A2920", "#071614", "#10B981")
-                else -> Triple("#0C2B42", "#081726", "#0EA5E9")
-            }
-            lcdCard.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor(c1), Color.parseColor(c2))).apply {
-                cornerRadius = dp(18); setStroke(dp(1).toInt(), Color.parseColor(border))
-            }
-            tvLcdTemp.setTextColor(Color.parseColor("#F8FAFC"))
-            tvLcdMode.setTextColor(Color.parseColor("#38BDF8"))
-            tvLcdDetails.setTextColor(Color.parseColor("#94A3B8"))
-        } else {
-            lcdCard.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#BCE5CC"), Color.parseColor("#9AD3B2"))).apply {
-                cornerRadius = dp(18); setStroke(dp(2).toInt(), Color.parseColor("#475569"))
-            }
-            tvLcdTemp.setTextColor(Color.parseColor("#0D261A"))
-            tvLcdMode.setTextColor(Color.parseColor("#0F5132"))
-            tvLcdDetails.setTextColor(Color.parseColor("#1C3D2B"))
+        tvIrLedDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL; setColor(if (state.power) Color.parseColor("#10B981") else Color.parseColor("#475569"))
         }
-
-        val timeNow = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
-        tvLcdProtocolBadge.text = state.codebase
+        tvIrCodeMini.text = state.codebase
         tvLcdPower.text = if (state.power) "● ON" else "○ STANDBY"
-        tvLcdPower.setTextColor(Color.parseColor(if (state.power) (if (dark) "#34D399" else "#065F46") else "#64748B"))
-        tvLcdIcons.text = listOfNotNull(
-            if (state.wifiOn) "WiFi" else null,
-            if (state.childLock) "🔒" else null,
-            if (state.displayOn) "💡" else null
-        ).joinToString("  ")
-        tvLcdTemp.text = if (state.mode == "FAN") "--" else formatTemp(state.tempC)
-        tvLcdTemp.alpha = if (state.power) 1.0f else 0.35f
-        tvLcdSetLabel.text = timeNow
+        tvLcdPower.setTextColor(if (state.power) Color.parseColor("#10B981") else Color.parseColor("#64748B"))
 
-        val emoji = when (state.mode) {
-            "COOL" -> "❄️"; "DRY" -> "💧"; "FAN" -> "🌀"; "HEAT" -> "☀️"; else -> "🤖"
+        val icons = mutableListOf<String>()
+        if (state.turbo) icons.add("⚡")
+        if (state.eco) icons.add("ECO")
+        if (state.sleep) icons.add("🌙")
+        if (state.wifiOn) icons.add("WiFi")
+        if (state.childLock) icons.add("🔒")
+        if (state.displayOn) icons.add("💡")
+        tvLcdIcons.text = icons.joinToString(" ")
+
+        tvLcdTemp.text = when {
+            state.iceClean -> "CL"
+            state.mode == "FAN" -> "FAN"
+            state.eco -> "ECO"
+            else -> formatTemp(state.tempC)
         }
-        tvLcdMode.text = "$emoji ${state.mode}  •  FAN ${state.fan}"
-        val extras = listOfNotNull(
-            if (state.sixInOneIdx > 0) sixInOneLabels[state.sixInOneIdx] else null,
-            if (state.turbo) "TURBO" else null,
-            if (state.eco) "ECO" else null,
-            if (state.sleep) "SLEEP" else null,
-            if (state.dg) "DG" else null,
-            if (state.iceClean) "ICE-CL" else null,
-            if (state.puroAir) "PURO" else null
-        ).joinToString(" • ")
-        tvLcdDetails.text = "V:${state.vSwing} | H:${state.hSwing}" + if (extras.isNotEmpty()) " • $extras" else ""
+        tvLcdTemp.setTextColor(if (state.power) arcAccent else Color.parseColor("#64748B"))
+        tvLcdModeFan.text = "${state.mode}  •  FAN ${state.fan}"
+        tvLcdModeFan.setTextColor(if (state.power) arcAccent else Color.parseColor("#64748B"))
+        tvLcdSwing.text = "V:${state.vSwing}  |  H:${state.hSwing}"
+        tvLcdClock.text = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
 
-        // Quick Temp Chips
-        val kTop = if (dark) "#1C2942" else "#FFFFFF"
-        val kBot = if (dark) "#111A2B" else "#F1F5F9"
-        val kStroke = if (dark) "#2B3E5E" else "#CBD5E1"
-        val kText = if (dark) "#E2E8F0" else "#1E293B"
-        listOf(18 to R.id.chip18, 22 to R.id.chip22, 24 to R.id.chip24, 26 to R.id.chip26).forEach { (temp, id) ->
-            val selected = state.power && state.tempC == temp
-            if (selected) styleKey(id, "#0EA5E9", "#0284C7", "#38BDF8", "#FFFFFF", 10)
-            else styleKey(id, kTop, kBot, kStroke, kText, 10)
+        val kTop = if (dark) "#1D2A42" else "#FFFFFF"
+        val kBot = if (dark) "#121C2E" else "#E2E8F0"
+        val kStroke = if (dark) "#2C3E5C" else "#CBD5E1"
+        val kText = if (dark) "#F8FAFC" else "#0F172A"
+
+        listOf(R.id.btnQuick18 to 18, R.id.btnQuick22 to 22, R.id.btnQuick24 to 24, R.id.btnQuick26 to 26).forEach { (id, t) ->
+            val selected = state.power && state.tempC == t
+            styleKey(id, if (selected) "#0284C7" else kTop, if (selected) "#0369A1" else kBot, if (selected) "#38BDF8" else kStroke, if (selected) "#FFFFFF" else kText, 10)
         }
 
-        // Power Button
-        val btnPower = findViewById<Button>(R.id.btnPower)
         btnPower.backgroundTintList = null
         if (state.power) {
-            btnPower.text = "⏻\nON"
-            btnPower.background = make3DKey("#22C55E", "#15803D", "#4ADE80", 15, "#44FFFFFF")
+            btnPower.text = "ON"
+            btnPower.background = make3DKey("#22C55E", "#15803D", "#4ADE80", 14, "#44FFFFFF")
         } else {
-            btnPower.text = "⏻\nPOWER"
-            btnPower.background = make3DKey("#EF4444", "#B91C1C", "#F87171", 15, "#44FFFFFF")
+            btnPower.text = "POWER"
+            btnPower.background = make3DKey("#EF4444", "#B91C1C", "#F87171", 14, "#44FFFFFF")
         }
 
-        styleKey(R.id.btnTempUp, kTop, kBot, kStroke, kText, 15)
-        styleKey(R.id.btnTempDown, kTop, kBot, kStroke, kText, 15)
+        styleKey(R.id.btnTempUp, kTop, kBot, kStroke, kText, 14)
+        styleKey(R.id.btnTempDown, kTop, kBot, kStroke, kText, 14)
         styleKey(R.id.btnMode, kTop, kBot, kStroke, kText)
         styleKey(R.id.btnFan, kTop, kBot, kStroke, kText)
         styleKey(R.id.btnVSwing, kTop, kBot, kStroke, kText)
@@ -1292,7 +1591,6 @@ class MainActivity : AppCompatActivity() {
 
         renderSavedAcsList(dark)
 
-        // Indoor Unit & Animated Louver
         indoorUnitCard.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             if (dark) intArrayOf(Color.parseColor("#162238"), Color.parseColor("#0D1524"))
@@ -1316,23 +1614,33 @@ class MainActivity : AppCompatActivity() {
         val watts = if (!state.power) 0 else if (state.mode == "FAN") 45 else if (state.turbo) 1580 else if (state.eco) 690 else if (state.dg) 620 else if (state.sixInOneIdx > 0) (1150 * (listOf(100, 40, 60, 80, 100, 110)[state.sixInOneIdx]) / 100) else 930
         tvIndoorStatus.text = if (state.power) "${state.mode} • Fan ${state.fan} • $watts W" else "Standby • 0 W"
 
-        listOf(R.id.btnOff30m, R.id.btnOff1h, R.id.btnOff2h, R.id.btnOffCancel).forEach {
-            styleKey(it, kTop, kBot, kStroke, kText, 10)
-        }
-        listOf(R.id.presetChill, R.id.presetBee24, R.id.presetSleep, R.id.presetDry).forEach {
-            styleKey(it, kTop, kBot, kStroke, kText, 14)
-        }
-        findViewById<Button>(R.id.btnSelectBrand).text = "Brand: ${state.brandName} ▾"
-        if (!isSweeping) {
-            findViewById<TextView>(R.id.tvSweepBadge).text = "Active Model: ${LloydIrEncoder.protocolLabel(state.codebase)}"
-        }
+        listOf(R.id.btnOff30m, R.id.btnOff1h, R.id.btnOff2h, R.id.btnOffCancel).forEach { styleKey(it, kTop, kBot, kStroke, kText, 10) }
+        listOf(R.id.presetChill, R.id.presetBee24, R.id.presetSleep, R.id.presetDry).forEach { styleKey(it, kTop, kBot, kStroke, kText, 14) }
         styleKey(R.id.btnCurve8h, kTop, kBot, kStroke, "#38BDF8", 10)
         styleKey(R.id.btnCurve4h, kTop, kBot, kStroke, "#34D399", 10)
         styleKey(R.id.btnCurveStop, kTop, kBot, kStroke, "#F87171", 10)
-        styleKey(R.id.btnSelectBrand, kTop, kBot, kStroke, kText, 12)
+
+        // Pair & IR: BRAND highlighted in Golden Yellow, ACTIVE MODEL in distinct Teal
+        findViewById<Button>(R.id.btnSelectBrand).text = "★ Brand: ${state.brandName} ▾"
+        styleKey(R.id.btnSelectBrand, "#FACC15", "#CA8A04", "#FEF08A", "#0F172A", 12)
+
+        if (!isSweeping) {
+            findViewById<TextView>(R.id.tvSweepBadge).text = "Active Model: ${LloydIrEncoder.protocolLabel(state.codebase)}"
+        }
+        findViewById<TextView>(R.id.tvSweepBadge).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(12)
+                setColor(Color.parseColor(if (dark) "#0F766E" else "#CCFBF1"))
+                setStroke(dp(2).toInt(), Color.parseColor("#2DD4BF"))
+            }
+            setTextColor(Color.parseColor(if (dark) "#CCFBF1" else "#115E59"))
+        }
+
         styleKey(R.id.btnAutoSweep, if (isSweeping) "#EF4444" else "#7C3AED", if (isSweeping) "#B91C1C" else "#5B21B6", if (isSweeping) "#F87171" else "#A78BFA", "#FFFFFF", 14)
         styleKey(R.id.btnPrevProtocol, kTop, kBot, kStroke, kText, 12)
         styleKey(R.id.btnNextProtocol, kTop, kBot, kStroke, kText, 12)
+        styleKey(R.id.btnLockPairedCode, "#16A34A", "#15803D", "#4ADE80", "#FFFFFF", 14)
+
         findViewById<TextView>(R.id.tvPairGuide).apply {
             background = GradientDrawable().apply {
                 cornerRadius = dp(14)
@@ -1340,14 +1648,6 @@ class MainActivity : AppCompatActivity() {
                 setStroke(dp(1).toInt(), Color.parseColor("#38BDF8"))
             }
             setTextColor(Color.parseColor(if (dark) "#E0F2FE" else "#0369A1"))
-        }
-        findViewById<TextView>(R.id.tvSweepBadge).apply {
-            background = GradientDrawable().apply {
-                cornerRadius = dp(12)
-                setColor(Color.parseColor(if (dark) "#1E1B4B" else "#FEF3C7"))
-                setStroke(dp(1).toInt(), Color.parseColor("#FBBF24"))
-            }
-            setTextColor(Color.parseColor(if (dark) "#FDE68A" else "#92400E"))
         }
         findViewById<TextView>(R.id.tvIrChecklist).apply {
             background = GradientDrawable().apply {
@@ -1357,7 +1657,6 @@ class MainActivity : AppCompatActivity() {
             }
             setTextColor(Color.parseColor(if (dark) "#CBD5E1" else "#334155"))
         }
-        styleKey(R.id.btnLockPairedCode, "#16A34A", "#15803D", "#4ADE80", "#FFFFFF", 14)
         tvHexFrame.background = GradientDrawable().apply {
             cornerRadius = dp(14); setColor(Color.parseColor("#020617")); setStroke(dp(1).toInt(), Color.parseColor("#1E293B"))
         }
