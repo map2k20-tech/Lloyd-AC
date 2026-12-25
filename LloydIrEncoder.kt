@@ -59,6 +59,7 @@ object LloydIrEncoder {
 
     val allCodebases = listOf(
         "LLOYD-HAVELLS",
+        "GODREJ-INVERTER",
         "OEM-GREE",
         "OEM-MIDEA",
         "OEM-LG",
@@ -80,7 +81,7 @@ object LloydIrEncoder {
         IndianBrand("Hitachi", listOf("OEM-MIDEA", "OEM-GREE", "OEM-DAIKIN")),
         IndianBrand("Panasonic", listOf("OEM-MIDEA", "OEM-DAIKIN", "OEM-GREE")),
         IndianBrand("O General (Fujitsu)", listOf("OEM-DAIKIN", "OEM-GREE", "OEM-MIDEA")),
-        IndianBrand("Godrej", listOf("OEM-GREE", "OEM-MIDEA", "OEM-TCL")),
+        IndianBrand("Godrej", listOf("GODREJ-INVERTER", "OEM-GREE", "OEM-MIDEA", "OEM-TCL")),
         IndianBrand("Carrier", listOf("OEM-MIDEA", "OEM-GREE", "OEM-TCL")),
         IndianBrand("Haier", listOf("OEM-HAIER", "OEM-GREE", "OEM-MIDEA")),
         IndianBrand("Whirlpool", listOf("OEM-MIDEA", "OEM-GREE", "OEM-KELVINATOR")),
@@ -95,6 +96,7 @@ object LloydIrEncoder {
 
     fun protocolLabel(codebase: String): String = when (codebase) {
         "LLOYD-HAVELLS" -> "LLOYD-HAVELLS (Havells / Lloyd)"
+        "GODREJ-INVERTER" -> "GODREJ-INVERTER (Godrej 96-bit Convertible / i-Sense)"
         "OEM-GREE" -> "OEM-GREE (Voltas / Blue Star / Godrej / IFB)"
         "OEM-MIDEA" -> "OEM-MIDEA (Carrier / Croma / Hitachi / Panasonic)"
         "OEM-LG" -> "OEM-LG (LG Dual Inverter / Split)"
@@ -111,6 +113,7 @@ object LloydIrEncoder {
     fun buildBytes(state: RemoteState): IntArray {
         return when (state.codebase) {
             "LLOYD-HAVELLS" -> buildLloydHavellsBytes(state)
+            "GODREJ-INVERTER" -> buildGodrejBytes(state)
             "OEM-GREE" -> buildGreeBytes(state)
             "OEM-MIDEA" -> buildCoolixBytes(state)
             "OEM-LG" -> buildLgBytes(state)
@@ -121,6 +124,81 @@ object LloydIrEncoder {
             "OEM-KELVINATOR" -> buildKelvinatorBytes(state)
             else -> buildLloydHavellsBytes(state)
         }
+    }
+
+    // Verified Godrej 12-byte (96-bit) protocol (from 0xPiyush/irtxrx src/protocols/godrej.ts)
+    // Equal ~3200us header mark/space, fixed 0x14 0x27 preamble, nibble-sum checksum over bytes 2..10, MSB-first
+    private fun buildGodrejBytes(state: RemoteState): IntArray {
+        val d = IntArray(12)
+        d[0] = 0x14
+        d[1] = 0x27
+
+        val temp = state.tempC.coerceIn(16, 31)
+        val mode = when (state.mode) {
+            "COOL" -> 2
+            "DRY" -> 3
+            "FAN" -> 5
+            "HEAT" -> 6
+            else -> 1 // Auto / Ai/AUTO
+        }
+        // Byte 2: temp (7–4 = °C-16), power (bit 3), mode (2–0)
+        d[2] = (((temp - 16) and 0x0F) shl 4) or
+            ((if (state.power) 1 else 0) shl 3) or
+            (mode and 0x07)
+
+        // Byte 3: V-swing (bit 7), i-Sense temp (6–0, 0 when i-Sense off)
+        d[3] = if (state.vSwing == "AUTO") 0x80 else 0
+
+        // Byte 4: reserved
+        d[4] = 0
+
+        // Timer: byte 5 minutes (0–5) + sleep (bit 6) + timer +12h (bit 7), byte 6 enable (bit 6), byte 8 hours%12 (7–4)
+        val mins = (if (state.timerOffHours > 0) state.timerOffHours * 60 else state.timerOnHours * 60).coerceIn(0, 24 * 60)
+        val hours = mins / 60
+        val minute = mins % 60
+        d[5] = (minute and 0x3F) or
+            ((if (state.sleep) 1 else 0) shl 6) or
+            ((if (hours >= 12) 1 else 0) shl 7)
+        val timerEnabled = mins > 0
+        d[6] = (if (timerEnabled) 1 else 0) shl 6
+        d[8] = ((hours % 12) and 0x0F) shl 4
+
+        // Byte 7: convert / 5-in-1 (2–0), display (bit 6)
+        val convertLevel = state.sixInOneIdx.coerceIn(0, 5)
+        d[7] = (convertLevel and 0x07) or ((if (state.displayOn) 1 else 0) shl 6)
+
+        // Byte 9: turbo (bit 7, active-low), i-Sense enable (bit 2)
+        d[9] = if (state.turbo) 0 else 0x80
+
+        // Byte 10: fan (one-hot, high nibble)
+        d[10] = when (state.fan) {
+            "LOW", "SILENT" -> 0x10
+            "MEDIUM" -> 0x20
+            "HIGH" -> 0x40
+            else -> 0x80 // Auto
+        }
+
+        // Byte 11: checksum = sum of nibbles of bytes 2..10 mod 256
+        var sum = 0
+        for (i in 2..10) {
+            sum += (d[i] shr 4) + (d[i] and 0x0F)
+        }
+        d[11] = sum and 0xFF
+        return d
+    }
+
+    private fun encodeGodrej(bytes: IntArray): IntArray {
+        val p = ArrayList<Int>(2 + bytes.size * 16 + 1)
+        p.add(3200) // HDR_MARK
+        p.add(3200) // HDR_SPACE
+        for (b in bytes) {
+            for (bit in 7 downTo 0) {
+                p.add(488) // BIT_MARK
+                p.add(if (((b shr bit) and 1) == 1) 1160 else 408) // ONE_SPACE / ZERO_SPACE
+            }
+        }
+        p.add(488) // footer mark
+        return p.toIntArray()
     }
 
     // Verified Havells/Lloyd 15-byte (120-bit) protocol
@@ -291,6 +369,7 @@ object LloydIrEncoder {
     fun toPulsePattern(bytes: IntArray, codebase: String = "LLOYD-HAVELLS"): IntArray {
         return when (codebase) {
             "LLOYD-HAVELLS" -> encodeLloydHavells(bytes)
+            "GODREJ-INVERTER" -> encodeGodrej(bytes)
             "OEM-GREE" -> encodeGree(bytes)
             "OEM-MIDEA" -> encodeCoolix(bytes)
             "OEM-LG" -> encodeLg(bytes)
@@ -306,6 +385,7 @@ object LloydIrEncoder {
     fun toPulsePattern(bytes: IntArray): IntArray {
         return when (bytes.size) {
             15 -> encodeLloydHavells(bytes)
+            12 -> encodeGodrej(bytes)
             8, 16 -> encodeGree(bytes)
             3 -> encodeCoolix(bytes)
             4 -> encodeLg(bytes)
